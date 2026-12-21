@@ -97,6 +97,8 @@ bun run build
 
 `bunfig.toml` の `minimumReleaseAge = 1209600`（14日）は維持する。更新時は npm の公開日時を確認し、直接依存・推移依存ともに14日以上経過した安定版を使う。明示的なバージョン指定や既存 lockfile は待機期間のフィルターを回避できるため、lockfile 全体の公開日も確認する。
 
+Bun、uv、Dev Container のベースイメージと Feature、GitHub CLI、GitHub Actions は、更新時に配布元の公開日時を確認し、14日以上経過した安定版に固定する。ベースイメージと Feature はダイジェスト、Actions はリリースに対応するコミット SHA で固定する。BS-RoFormer の Python 依存は、PyPI のアップロード日時が条件を満たす Python 3.11 / Linux x86_64 向けの wheel を選び、ハッシュ付きの lock に反映する。
+
 2026-10-19 の更新では TypeScript 7、Vite 8.3、Biome 2.5、ONNX Runtime Web 1.30、Mediabunny 1.61 に更新した。`protobufjs` は古い固定 override を削除し、ONNX Runtime の互換範囲内の 7.6.6 に更新した。Biome 設定は `preset` に移行し、新しいアクセシビリティ検査に合わせ、名前付き操作群を `fieldset`、補足表示のフォーカス要素を `button` にした。fieldset の既定スタイルは CSS でリセットする。
 
 2026-10-27 は、依存監査で検出された [GHSA-587h-7wmj-h5pm](https://github.com/advisories/GHSA-587h-7wmj-h5pm) に対応して Vite を8.3.2から8.3.3へ更新した。修正版の公開日は2026-10-06で、14日以上の経過を確認した。推移依存の解決結果は変更せず、監査の基準は維持する。

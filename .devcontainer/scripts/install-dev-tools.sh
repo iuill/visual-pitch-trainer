@@ -65,7 +65,7 @@ export BUN_INSTALL="${BUN_INSTALL:-$HOME/.bun}"
 export UV_INSTALL_DIR="${UV_INSTALL_DIR:-$HOME/.local/bin}"
 export PATH="${BUN_INSTALL}/bin:${UV_INSTALL_DIR}:/workspace/.devcontainer/bin:${PATH}"
 
-UV_VERSION="${UV_VERSION:-0.11.21}"
+UV_VERSION="${UV_VERSION:-0.13.13}"
 EXPECTED_BUN_VERSION="${BUN_VERSION:-$(get_expected_bun_version)}"
 
 install_missing_apt_packages
