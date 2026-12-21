@@ -151,8 +151,8 @@ License information:
 https://lame.sourceforge.io/license.txt
 LAME 3.100 source: https://sourceforge.net/projects/lame/files/lame/3.100/
 The source and rebuild instructions for the bundled WASM bridge are in
-the @mediabunny/mp3-encoder 1.61.1 source revision:
-https://github.com/Vanilagy/mediabunny/tree/922054aaac0bfe5e48545a46205038d6e73dc0d1/packages/mp3-encoder
+the @mediabunny/mp3-encoder 1.66.5 source revision:
+https://github.com/Vanilagy/mediabunny/tree/52ca0157194bad6ae3f2a4238cf7cffaa7b8449a/packages/mp3-encoder
 
 Web fonts — Noto Sans JP and Yuji Syuku
 These fonts are served by Google Fonts under the SIL Open Font License 1.1.
