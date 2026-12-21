@@ -25,7 +25,9 @@
     "PATH": "/workspace/.devcontainer/bin:/home/node/.bun/bin:/home/node/.local/bin:${containerEnv:PATH}"
   },
   "features": {
-    "ghcr.io/devcontainers/features/github-cli:1": {}
+    "ghcr.io/devcontainers/features/github-cli:1.1.3": {
+      "version": "2.106.1"
+    }
   },
   "mounts": [
     "source=${localEnv:HOME}/.codex/packages/standalone,target=${localEnv:HOME}/.codex/packages/standalone,type=bind,readonly",
