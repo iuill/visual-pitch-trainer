@@ -37,11 +37,7 @@ export type SessionSummary = {
 };
 
 export type AnalysisStatus =
-  | "quiet"
-  | "undetected"
-  | "inRange"
-  | "high"
-  | "low";
+  "quiet" | "undetected" | "inRange" | "high" | "low";
 
 export function createInitialSessionStats(
   startAt: number | null = null,

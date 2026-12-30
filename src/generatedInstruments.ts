@@ -1,8 +1,5 @@
 export type GeneratedInstrument =
-  | "electric-guitar"
-  | "electric-bass"
-  | "synth-lead"
-  | "mellotron";
+  "electric-guitar" | "electric-bass" | "synth-lead" | "mellotron";
 
 export function isGeneratedInstrument(
   instrument: string,

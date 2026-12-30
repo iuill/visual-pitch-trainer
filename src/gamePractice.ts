@@ -41,12 +41,7 @@ import { readStoredText, writeStoredValue } from "./storage";
 
 type Settings = ReturnType<CommonSettings["getSettings"]>;
 type Phase =
-  | "idle"
-  | "preparing"
-  | "challenge"
-  | "listen"
-  | "question"
-  | "feedback";
+  "idle" | "preparing" | "challenge" | "listen" | "question" | "feedback";
 
 const CELEBRATION_COLORS = [
   "var(--game-success)",
