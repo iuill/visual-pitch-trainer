@@ -1,22 +1,25 @@
 import {
   AUDIO_PITCH_ESTIMATORS,
+  type AudioPitchEstimator,
   estimateAudioPitch,
   getEstimatorLabel,
-  getEstimatorSupportMessage,
-  separateAudio,
 } from "./audioAnalysisPipeline";
 import {
   createAudioAnalysisReporter,
   waitForPaint,
 } from "./audioAnalysisProgress";
 import { closeAudioContext, getAudioContext } from "./audioContext";
-import {
-  audioFileBaseName,
-  downloadBlob,
-  vocalDownloadName,
-} from "./audioDownloads";
+import { audioFileBaseName, downloadBlob } from "./audioDownloads";
+import { formatMidiRange, getVoiceCoverage } from "./audioFileAnalysis";
 import { audioRangeGraphWidth, renderAudioRangeGraph } from "./audioRangeGraph";
-import { queryElement } from "./dom";
+import {
+  type ComparisonVocalModel,
+  extractForComparison,
+  vocalChoice,
+  vocalLabel,
+} from "./comparisonExtraction";
+import { COMPARISON_MODELS } from "./comparisonModels";
+import { preferredScrollBehavior, queryElement } from "./dom";
 import { getGraphTheme } from "./graphCanvas";
 import {
   createMp3BlobFromDecodedAudio,
@@ -24,72 +27,205 @@ import {
   decodeMediaAudio,
   mixChannelsToMono,
 } from "./mediaAudioExtraction";
+import { getWebGpuSupportMessage } from "./onnxRuntime";
+import { analyzeAudioDataWithSwiftF0 } from "./swiftF0PitchDetection";
 import {
-  assertVocalSeparationSupported,
+  getVocalSeparationSupportMessage,
   VOCAL_SEPARATION_MODELS,
   type VocalSeparationModelId,
 } from "./vocalSeparation";
 import "../styles/comparison.css";
 
 const COMPARISON_PNG_BACKGROUND = "#f7faf8";
+type PitchModel = AudioPitchEstimator | "swiftf0";
 
 const elements = {
   controls: queryElement<HTMLFieldSetElement>("#comparisonControls"),
   file: queryElement<HTMLInputElement>("#comparisonFile"),
+  duration: queryElement<HTMLSelectElement>("#comparisonDuration"),
   vocalModel: queryElement<HTMLSelectElement>("#comparisonVocalModel"),
+  pitchOptions: queryElement<HTMLFieldSetElement>("#pitchOptions"),
+  vocalOptions: queryElement<HTMLFieldSetElement>("#vocalOptions"),
   pitch: queryElement<HTMLButtonElement>("#comparePitch"),
   vocals: queryElement<HTMLButtonElement>("#compareVocals"),
   status: queryElement<HTMLElement>("#comparisonStatus"),
+  support: queryElement<HTMLElement>("#comparisonSupport"),
+  results: queryElement<HTMLUListElement>("#comparisonResults"),
+  preview: queryElement<HTMLElement>("#comparisonPreview"),
+  stop: queryElement<HTMLButtonElement>("#stopComparison"),
 };
 
-const vocalModels = (
+const existingVocalModels = (
   Object.keys(VOCAL_SEPARATION_MODELS) as VocalSeparationModelId[]
 ).filter((id) => VOCAL_SEPARATION_MODELS[id].isAvailableInBuild);
 
-elements.vocalModel.replaceChildren(
-  new Option("抽出せずに比較", ""),
-  ...vocalModels.map((id) => new Option(VOCAL_SEPARATION_MODELS[id].label, id)),
-);
+const vocalModels: ComparisonVocalModel[] = [
+  "scnet",
+  ...existingVocalModels,
+  "mel-roformer",
+  "mel-roformer-cpu",
+];
+const pitchModels: PitchModel[] = ["swiftf0", ...AUDIO_PITCH_ESTIMATORS];
+const gpuMessage = getWebGpuSupportMessage("GPUモデルの実行");
+const separationMessage = getVocalSeparationSupportMessage();
+const resultUrls: string[] = [];
 
+function pitchLabel(id: PitchModel) {
+  return id === "swiftf0"
+    ? COMPARISON_MODELS.swiftf0.label
+    : getEstimatorLabel(id);
+}
+
+function addChoice(
+  group: HTMLFieldSetElement,
+  id: string,
+  text: string,
+  enabled: boolean,
+  checked: boolean,
+) {
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.value = id;
+  input.disabled = !enabled;
+  input.checked = enabled && checked;
+  const label = document.createElement("label");
+  label.append(input, text);
+  group.append(label);
+  return input;
+}
+
+const pitchChoices = pitchModels.map((id) => {
+  const cpu = id === "pitchy" || id === "swiftf0";
+  const hint = id === "swiftf0" ? "CPU・135 KB" : cpu ? "CPU" : "WebGPU";
+  return {
+    id,
+    input: addChoice(
+      elements.pitchOptions,
+      id,
+      `${pitchLabel(id)}（${hint}）`,
+      cpu || !gpuMessage,
+      cpu,
+    ),
+  };
+});
+
+elements.vocalModel.add(new Option("抽出せずに比較", ""));
+const vocalChoices = vocalModels.map((id) => {
+  const { text, enabled } = vocalChoice(id, !gpuMessage, !separationMessage);
+  const option = new Option(text, id);
+  option.disabled = !enabled;
+  elements.vocalModel.add(option);
+  return {
+    id,
+    input: addChoice(elements.vocalOptions, id, text, enabled, id === "scnet"),
+  };
+});
+if (gpuMessage || separationMessage) {
+  elements.support.hidden = false;
+  elements.support.textContent =
+    gpuMessage || `Demucs / BS-RoFormer は使えません。${separationMessage}`;
+}
+
+function selected<T>(choices: { id: T; input: HTMLInputElement }[]) {
+  return choices
+    .filter(({ input }) => input.checked && !input.disabled)
+    .map(({ id }) => id);
+}
+
+function updateButtons() {
+  const noFile = !elements.file.files?.length;
+  elements.pitch.disabled = noFile || !selected(pitchChoices).length;
+  elements.vocals.disabled = noFile || !selected(vocalChoices).length;
+}
+
+function clearResults() {
+  for (const url of resultUrls) URL.revokeObjectURL(url);
+  resultUrls.length = 0;
+  for (const audio of elements.results.querySelectorAll("audio")) audio.pause();
+  elements.results.replaceChildren();
+  elements.preview.replaceChildren();
+}
+
+elements.controls.addEventListener("change", updateButtons);
 elements.file.addEventListener("change", () => {
-  const selected = Boolean(elements.file.files?.length);
-  elements.pitch.disabled = !selected;
-  elements.vocals.disabled = !selected;
+  clearResults();
+  status(
+    elements.file.files?.length
+      ? "比較するモデルを選んで実行してください。処理時間にはモデルの読み込みも含みます。"
+      : "音源または動画を選んでください。",
+  );
 });
 elements.pitch.addEventListener("click", () => void runComparison("pitch"));
 elements.vocals.addEventListener("click", () => void runComparison("vocals"));
 window.addEventListener("pagehide", (event) => {
-  if (!event.persisted) closeAudioContext();
+  if (!event.persisted) {
+    elements.stop.click();
+    clearResults();
+    closeAudioContext();
+  }
 });
 
 function status(message: string) {
   elements.status.textContent = message;
 }
 
+function result(message: string) {
+  const item = document.createElement("li");
+  item.textContent = message;
+  elements.results.append(item);
+  return item;
+}
+
+function resultUrl(blob: Blob) {
+  const url = URL.createObjectURL(blob);
+  resultUrls.push(url);
+  return url;
+}
+
+function elapsed(start: number) {
+  return `${((performance.now() - start) / 1000).toFixed(2)}秒`;
+}
+
+function failure(error: unknown) {
+  console.error(error);
+  return error instanceof Error ? error.message : "比較に失敗しました。";
+}
+
 async function runComparison(kind: "pitch" | "vocals") {
   const file = elements.file.files?.[0];
   if (!file || elements.controls.disabled) return;
+  clearResults();
   elements.controls.disabled = true;
   const vocalModel = vocalModels.find((id) => id === elements.vocalModel.value);
   try {
-    if (kind === "pitch") {
-      for (const estimator of AUDIO_PITCH_ESTIMATORS) {
-        const unsupported = getEstimatorSupportMessage(estimator);
-        if (unsupported) throw new Error(unsupported);
-      }
-    }
-    if (kind === "vocals" || vocalModel) await assertVocalSeparationSupported();
     status("比較用の音源を読み込んでいます。");
+    elements.status.scrollIntoView({
+      block: "nearest",
+      behavior: preferredScrollBehavior(),
+    });
     await waitForPaint();
     const audio = await decodeMediaAudio(file, getAudioContext());
+    const seconds = Number(elements.duration.value);
+    if (seconds && audio.durationSec > seconds) {
+      audio.channels = audio.channels.map((channel) =>
+        channel.slice(0, seconds * audio.sampleRate),
+      );
+      audio.durationSec = seconds;
+    }
+    result(
+      `${file.name} · ${audio.durationSec.toFixed(1)}秒 · 処理時間はモデルの読み込みを含みます。`,
+    );
     if (kind === "pitch") {
       await comparePitch(file, audio, vocalModel);
     } else {
       await compareVocals(file, audio);
     }
   } catch (error) {
-    status(error instanceof Error ? error.message : "比較に失敗しました。");
-    console.error(error);
+    status(
+      error instanceof DOMException && error.name === "AbortError"
+        ? error.message
+        : failure(error),
+    );
   } finally {
     elements.controls.disabled = false;
   }
@@ -98,83 +234,127 @@ async function runComparison(kind: "pitch" | "vocals") {
 async function comparePitch(
   file: File,
   source: DecodedMediaAudio,
-  vocalModel: VocalSeparationModelId | undefined,
+  vocalModel: ComparisonVocalModel | undefined,
 ) {
   const report = createAudioAnalysisReporter(status);
+  const started = performance.now();
   const audio = vocalModel
-    ? await separateAudio(source, vocalModel, report)
+    ? await extractForComparison(source, vocalModel, status, elements.stop)
     : source;
+  if (vocalModel)
+    result(`${vocalLabel(vocalModel)} で抽出 · ${elapsed(started)}`);
   const mono = mixChannelsToMono(audio.channels);
+  const estimators = selected(pitchChoices);
   const width = audioRangeGraphWidth(mono.length / audio.sampleRate, 960);
   const graphHeight = 260;
   const titleHeight = 52;
   const rowHeight = graphHeight + titleHeight;
 
-  const combined = createCanvas(
-    width,
-    rowHeight * AUDIO_PITCH_ESTIMATORS.length,
-  );
+  const combined = createCanvas(width, rowHeight * estimators.length);
   const graph = createCanvas(width, graphHeight);
   combined.fillStyle = COMPARISON_PNG_BACKGROUND;
   combined.fillRect(0, 0, combined.canvas.width, combined.canvas.height);
 
-  for (const [index, estimator] of AUDIO_PITCH_ESTIMATORS.entries()) {
-    const label = getEstimatorLabel(estimator);
+  let completed = 0;
+  for (const [index, estimator] of estimators.entries()) {
+    const label = pitchLabel(estimator);
     status(`${label}の比較用グラフを作成しています。`);
     await waitForPaint();
-    const analysis = await estimateAudioPitch(
-      estimator,
-      mono,
-      audio.sampleRate,
-      report,
-    );
-    renderAudioRangeGraph(graph, {
-      analysis,
-      durationSec: analysis.summary.durationSec,
-      pixelRatio: 1,
-    });
     const top = index * rowHeight;
     combined.fillStyle = getGraphTheme().text;
     combined.font = "18px system-ui, sans-serif";
-    combined.fillText(label, 18, top + 32);
-    combined.drawImage(graph.canvas, 0, top + titleHeight);
+    try {
+      const start = performance.now();
+      const analysis =
+        estimator === "swiftf0"
+          ? await analyzeAudioDataWithSwiftF0(mono, {
+              sampleRate: audio.sampleRate,
+              onProgress: (done, total) =>
+                status(
+                  `SwiftF0 で推定中（${Math.floor((done / total) * 100)}%）`,
+                ),
+            })
+          : await estimateAudioPitch(estimator, mono, audio.sampleRate, report);
+      const { summary } = analysis;
+      const range = formatMidiRange(
+        summary.robustLowestMidi,
+        summary.robustHighestMidi,
+      );
+      const line = `${label} · 推定声域 ${range} · 検出率 ${(getVoiceCoverage(summary) * 100).toFixed(1)}% · ${elapsed(start)}`;
+      renderAudioRangeGraph(graph, {
+        analysis,
+        durationSec: summary.durationSec,
+        pixelRatio: 1,
+      });
+      combined.fillText(line, 18, top + 32);
+      combined.drawImage(graph.canvas, 0, top + titleHeight);
+      result(line);
+      completed++;
+    } catch (error) {
+      result(`${label} · 失敗 · ${failure(error)}`);
+      combined.fillText(`${label} · 推定失敗`, 18, top + 32);
+    }
   }
 
+  if (!completed) throw new Error("選んだモデルで音程を推定できませんでした。");
   const blob = await new Promise<Blob>((resolve, reject) => {
     combined.canvas.toBlob((result) => {
       if (result) resolve(result);
       else reject(new Error("グラフPNGを作成できませんでした。"));
     }, "image/png");
   });
-  downloadBlob(blob, `${audioFileBaseName(file)}-crepe-comparison.png`);
-  status("ピッチ推定モデル比較PNGを出力しました。");
+  const preview = new Image();
+  preview.alt =
+    "モデルごとの声の高さの推移。推定声域と検出率は上の一覧で確認できます。";
+  preview.src = resultUrl(blob);
+  elements.preview.append(preview);
+  downloadBlob(
+    blob,
+    `${audioFileBaseName(file)}-${vocalModel ?? "original"}-comparison.png`,
+  );
+  status(
+    `ピッチ推定 ${completed} / ${estimators.length} 件成功。比較PNGを出力しました。`,
+  );
 }
 
 async function compareVocals(file: File, audio: DecodedMediaAudio) {
-  const report = createAudioAnalysisReporter(status);
-  const failures: string[] = [];
-  for (const id of vocalModels) {
-    const { label } = VOCAL_SEPARATION_MODELS[id];
+  const models = selected(vocalChoices);
+  let completed = 0;
+  for (const id of models) {
+    const label = vocalLabel(id);
     try {
       status(`${label}でボーカルを抽出しています。`);
       await waitForPaint();
-      const vocals = await separateAudio(audio, id, report);
+      const start = performance.now();
+      const vocals = await extractForComparison(
+        audio,
+        id,
+        status,
+        elements.stop,
+      );
+      const time = elapsed(start);
       status(`${label}の抽出ボーカルをMP3に変換しています。`);
       const blob = await createMp3BlobFromDecodedAudio(vocals);
-      downloadBlob(blob, vocalDownloadName(file, id));
+      const name = `${audioFileBaseName(file)}-${id}-vocals.mp3`;
+      downloadBlob(blob, name);
+      const item = result(`${label} · 抽出 ${time} · `);
+      const link = document.createElement("a");
+      link.href = resultUrl(blob);
+      link.download = name;
+      link.textContent = "MP3を保存";
+      const player = document.createElement("audio");
+      player.src = link.href;
+      player.controls = true;
+      player.setAttribute("aria-label", `${label} の抽出ボーカル`);
+      item.append(link, player);
+      completed++;
     } catch (error) {
-      failures.push(label);
-      console.error(`${label} vocal separation failed.`, error);
+      if (error instanceof DOMException && error.name === "AbortError")
+        throw error;
+      result(`${label} · 失敗 · ${failure(error)}`);
     }
   }
-  if (failures.length === 0)
-    status("全ボーカル抽出モデルのMP3を出力しました。");
-  else if (failures.length === vocalModels.length)
-    status(`ボーカル抽出に失敗しました。対象モデル ${failures.join("、")}`);
-  else
-    status(
-      `ボーカル抽出MP3の出力が完了しました。一部のモデルで失敗しました（${failures.join("、")}）。`,
-    );
+  status(`ボーカル抽出・MP3出力 ${completed} / ${models.length} 件成功。`);
 }
 
 function createCanvas(width: number, height: number) {

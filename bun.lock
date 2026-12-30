@@ -12,6 +12,7 @@
         "pitchy": "4.1.0",
       },
       "devDependencies": {
+        "@audio/neural-separate": "0.7.1",
         "@biomejs/biome": "^2.6.11",
         "@types/bun": "^1.4.5",
         "typescript": "^7.0.2",
@@ -20,6 +21,12 @@
     },
   },
   "packages": {
+    "@audio/neural-runtime": ["@audio/neural-runtime@0.2.1", "", { "peerDependencies": { "onnxruntime-node": ">=1.14.0", "onnxruntime-web": ">=1.17.0" }, "optionalPeers": ["onnxruntime-node", "onnxruntime-web"] }, "sha512-mQlc45tL7KIEaHhoqb+/fBOsI1iUDb1l5AITcS+WloLmN9AU72ZRvjf6sq/uIOm3AKR1OTcIvWYfKQyV2Yj+lw=="],
+
+    "@audio/neural-separate": ["@audio/neural-separate@0.7.1", "", { "dependencies": { "@audio/neural-runtime": "^0.2.0", "@audio/resample-sinc": "^1.1.2", "fourier-transform": "^2.4.1" } }, "sha512-MRcCxbBcxwDNvvY3O5TVQsIiYqGY6Je9hqEe3wU/4dc6tePr058Zd5WecuTkdOPFb+n7g+Io0Dvl7gmoRmqM0A=="],
+
+    "@audio/resample-sinc": ["@audio/resample-sinc@1.4.0", "", {}, "sha512-hFIhk9awEVmA7wSOaUDJCAXV9QcQnrbIpEoxLUM0hXAwXETCxX3XL+L41Zjx99hT4nk8cMYoDtHCdeBzNUUdcw=="],
+
     "@biomejs/biome": ["@biomejs/biome@2.6.11", "", { "optionalDependencies": { "@biomejs/cli-android-arm64": "2.6.11", "@biomejs/cli-android-x64": "2.6.11", "@biomejs/cli-darwin-arm64": "2.6.11", "@biomejs/cli-darwin-x64": "2.6.11", "@biomejs/cli-linux-arm64": "2.6.11", "@biomejs/cli-linux-arm64-musl": "2.6.11", "@biomejs/cli-linux-x64": "2.6.11", "@biomejs/cli-linux-x64-musl": "2.6.11", "@biomejs/cli-win32-arm64": "2.6.11", "@biomejs/cli-win32-x64": "2.6.11" }, "bin": { "biome": "bin/biome" } }, "sha512-wq+B0OXvf8+cCQZmkkxA86PGQnzoDnfi5H3fKGMxVSR01eM9ujMHddkTbxGjt1uiUey/H7R6+7NJo7Z6HMY3uA=="],
 
     "@biomejs/cli-android-arm64": ["@biomejs/cli-android-arm64@2.6.11", "", { "os": "android", "cpu": "arm64" }, "sha512-Mp37LwQa5Hsx3IllHPxMyLniQVJPeFHkQwdBcALlVdZwvuyCNEnHp/fo+Lr1rngQX61FAvnOPUilGdVvYiOWRg=="],
@@ -157,6 +164,8 @@
     "fft.js": ["fft.js@4.0.4", "", {}, "sha512-f9c00hphOgeQTlDyavwTtu6RiK8AIFjD6+jvXkNkpeQ7rirK3uFWVpalkoS4LAwbdX7mfZ8aoBfFVQX1Re/8aw=="],
 
     "flatbuffers": ["flatbuffers@25.9.23", "", {}, "sha512-MI1qs7Lo4Syw0EOzUl0xjs2lsoeqFku44KpngfIduHBYvzm8h2+7K8YMQh1JtVVVrUvhLpNwqVi4DERegUJhPQ=="],
+
+    "fourier-transform": ["fourier-transform@2.8.0", "", {}, "sha512-4vlENSXkGsoYdTUc+iejfuu2niTNo3PMsCf/AOjSnjIPI0t5eS7TVaYHTDGuXSAOdh4I0Ldj7EDNp6AuRlRytA=="],
 
     "fsevents": ["fsevents@2.3.3", "", { "os": "darwin" }, "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw=="],
 
