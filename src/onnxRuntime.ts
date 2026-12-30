@@ -7,9 +7,24 @@ type ConfigureOnnxRuntimeWebGpuOptions = {
   powerPreference?: GPURequestAdapterOptions["powerPreference"];
 };
 
-export function onnxRuntimeWasmUrl(device: "wasm" | "webgpu") {
+export function onnxRuntimeWasmPaths(
+  device: "wasm" | "webgpu",
+  numThreads: number,
+) {
   const suffix = device === "webgpu" ? ".asyncify" : "";
-  return `https://cdn.jsdelivr.net/npm/onnxruntime-web@${import.meta.env.VITE_ONNX_RUNTIME_WEB_VERSION}/dist/ort-wasm-simd-threaded${suffix}.wasm`;
+  const wasm = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${import.meta.env.VITE_ONNX_RUNTIME_WEB_VERSION}/dist/ort-wasm-simd-threaded${suffix}.wasm`;
+  if (import.meta.env.DEV || numThreads <= 1) return { wasm };
+
+  // The bundled runtime would start its whole Vite chunk in each pthread,
+  // including the page's DOM imports. Give workers the standalone module.
+  const mjs =
+    device === "webgpu"
+      ? new URL(
+          "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs",
+          import.meta.url,
+        )
+      : new URL("onnxruntime-web/ort-wasm-simd-threaded.mjs", import.meta.url);
+  return { wasm, mjs: mjs.href };
 }
 
 export function configureOnnxRuntimeWebGpu(
@@ -17,9 +32,7 @@ export function configureOnnxRuntimeWebGpu(
   options: ConfigureOnnxRuntimeWebGpuOptions,
 ) {
   ort.env.wasm.numThreads = options.numThreads;
-  ort.env.wasm.wasmPaths = {
-    wasm: onnxRuntimeWasmUrl("webgpu"),
-  };
+  ort.env.wasm.wasmPaths = onnxRuntimeWasmPaths("webgpu", options.numThreads);
 
   if (options.powerPreference) {
     ort.env.webgpu.powerPreference = options.powerPreference;
