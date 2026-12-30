@@ -96,9 +96,31 @@ p {
   line-height: 1.6;
 }
 
-.app-footer a {
+.app-footer a,
+.practice-link {
   color: var(--accent-strong);
   text-underline-offset: 0.18em;
+}
+
+.developer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 16px;
+  margin: 16px auto;
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+
+.developer-links a,
+.practice-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 700;
 }
 
 .build-info {

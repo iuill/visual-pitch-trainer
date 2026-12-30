@@ -29,7 +29,7 @@ Visual Pitch Trainer は、サーバなしで動作する静的Webアプリで�
 
 音声解析、参考音再生、ボーカル抽出、ピッチ推定、グラフ描画、練習中の判定はブラウザ内で処理します。これにより、低遅延で動作し、マイク入力や音源ファイルをサーバに送信しないプライバシー面でも扱いやすい構成にします。
 
-画面表示には Google Fonts を利用します。また、ボーカル抽出、MP3保存、RMVPE / CREPE 推定を有効にした初回実行時は、ブラウザ内で使う WASM ファイルやモデルを取得または読み込むための処理が発生します。音源解析用のピッチ推定モデルは公開成果物に含めます。マイク入力、音源ファイル、抽出ボーカル、解析した音程データは外部サービスへ送信しません。
+画面表示には Google Fonts を利用します。音源解析やMP3保存に必要な WASM ファイルやモデルは実行時に読み込みます。GitHub Pages の公開成果物には RMVPE / CREPE のモデルを含めます。マイク入力、音源ファイル、抽出ボーカル、解析した音程データは外部サービスへ送信しません。
 
 ```text
 Browser
@@ -62,7 +62,7 @@ Browser
 - 伴奏入り音源は、WebGPU 対応ブラウザではボーカルを抽出してから解析できる
 - 抽出したボーカル音声を MP3 として保存できる
 - WebGPU 対応ブラウザでは、RMVPE / CREPE の ONNX モデルで音源のピッチを推定できる
-- 開発用に、SwiftF0 / pitchy / CREPE / RMVPE の声域グラフを1枚のPNGで比較できる
+- [音源解析モデルの比較](#音源解析モデルの比較)で SwiftF0 / pitchy / CREPE / RMVPE の声域グラフを1枚のPNGにまとめられる
 - 解析対象または別指定の再生用音源を再生しながら、声域グラフ上の現在位置を確認できる
 - PC、タブレット、スマートフォンで使えるレスポンシブUI
 
@@ -82,7 +82,7 @@ Xbox コントローラの A・B・X・Y でもタップできます。「リズ
 
 ## PWA・オフライン利用
 
-HTTPS配信時に、対応ブラウザのインストール操作やホーム画面への追加で利用できます。初回オンライン起動で準備が完了すると基本画面をオフラインでも使えます。録音音色はオンラインで使ったものを保存し、同じ音源素材を使うアプリ更新後も保持します。音源解析には接続が必要な場合があります。Chromiumで検証しており、iOS実機・ホーム画面への実インストールは未確認です。
+HTTPS配信時に、対応ブラウザのインストール操作やホーム画面への追加で利用できます。初回オンライン起動で準備が完了すると基本画面とモデル比較ページをオフラインでも開けます。モデルと WASM は事前に保存しないため、音源解析には接続が必要な場合があります。録音音色はオンラインで使ったものを保存し、同じ音源素材を使うアプリ更新後も保持します。Chromiumで検証しており、iOS実機・ホーム画面への実インストールは未確認です。
 
 練習中の自動再読み込みは行いません。更新通知が出たら、このアプリのタブ・ウィンドウをすべて閉じて開き直してください。開発時のPWA確認は`bun run build`と`bun run preview`で行います。キャッシュの対象と制限は[実装メモ](docs/implementation-notes.md#pwa)を参照してください。
 
@@ -228,7 +228,7 @@ Pages を手動更新する場合は、Actions の `Deploy Pages` → `Run workf
 docker run --rm -it --gpus all -v ${PWD}:/workdir beveradb/audio-separator:gpu "input.mp3" --model_filename model_bs_roformer_ep_317_sdr_12.9755.ckpt --output_format MP3
 ```
 
-ボーカル抽出は SharedArrayBuffer を使う実行環境を想定するため、公開環境では Cross-Origin-Opener-Policy と Cross-Origin-Embedder-Policy のレスポンスヘッダが必要になる場合があります。Cloudflare Pages では `public/_headers` を配信に含めます。GitHub Pages ではこのヘッダを設定できないため、ボーカル抽出が動かない可能性があります。
+Demucs v4 と BS-RoFormer には WebGPU、クロスオリジン分離、SharedArrayBuffer が必要です。Cloudflare Pages では `public/_headers` で Cross-Origin-Opener-Policy と Cross-Origin-Embedder-Policy を設定します。GitHub Pages ではこの2モデルは使えません。[音源解析モデルの比較](#音源解析モデルの比較)では SCNet でボーカルを抽出できます。
 
 RoFormer 系の抽出モデルは実験的な高品質オプションです。BS-RoFormer は開発環境では `bun run prepare:bs-roformer-webgpu` で生成した `public/models/bs-roformer-fp16-webgpu.onnx` を参照し、WebGPU で実行します。このローカルモデルは、公開されている 2-stem vocals/instrumental ONNX の大きな Split / Concat を小さく分割し、WebGPU shader の storage buffer 上限に当たりにくくしたものです。公開ビルドで BS-RoFormer を有効にする場合は、`VITE_BS_ROFORMER_FP16_MODEL_URL` に配信用モデル URL を指定します。未指定の公開ビルドでは、存在しないローカルモデルを参照しないよう BS-RoFormer の選択肢を隠します。
 
@@ -244,17 +244,21 @@ bun run prepare:bs-roformer-webgpu
 
 「ピッチ推定」では、音源ファイル解析の推定器を選べます。既定の `RMVPE` はゲーミングPCでの利用想定です。通常のPCやスマートフォンでは軽量な `pitchy`、比較したい場合は `CREPE small / medium / large / full` も選べます。マイクのリアルタイム音程検出は引き続き軽量な `pitchy` を使います。CREPE は公開成果物に含めた `yqzhishen/onnxcrepe` のモデル、RMVPE は公開成果物に含めた `lj1995/VoiceConversionWebUI` の `rmvpe.onnx` を使います。ランタイムで別モデルを使う場合は、ビルド時に `VITE_RMVPE_MODEL_URL`、`VITE_DEMUCS_MODEL_URL`、`VITE_BS_ROFORMER_FP16_MODEL_URL` を指定できます。`VITE_CREPE_MODEL_URL` は現状 CREPE small のランタイム差し替えにのみ使います。GitHub Actions やローカルのモデル取得元を変える場合は、`scripts/download-pitch-models.ts` の `CREPE_SMALL_MODEL_SOURCE_URL` など size 別の環境変数を使います。
 
-### 開発用のモデル比較
+### 音源解析モデルの比較
 
-`bun run dev` で起動して [モデル比較](http://localhost:35173/model-comparison.html)（Dev Container の場合）を開きます。比較ツールと追加の3モデルは開発専用です。追加モデルは実行時に取得します。2回目以降もインターネット接続が必要な場合があります。音源はブラウザ内で処理します。
+トップページ末尾の「開発者向け機能」から[音源解析モデルの比較](https://iuill.github.io/visual-pitch-trainer/model-comparison.html)を開きます。比較ページの「練習画面へ戻る」からトップページに戻れます。
+
+SwiftF0、SCNet、Mel-Band RoFormer は選んだモデルを実行時に取得します。公開サイトでは必要な WASM も jsDelivr から読み込むため、2回目以降もインターネット接続が必要な場合があります。音源はブラウザ内で処理します。
 
 1. 音源または動画を選び、全体または冒頭8秒・10秒（既定）・30秒を指定します。ファイル全体をデコードした後に指定範囲を切り出します。
 2. 歌声のみの音源なら「抽出せずに比較」、伴奏入りなら「推定前のボーカル抽出」で SCNet を選びます。「音程を比較してPNGを保存」で、既定の SwiftF0（約135 KB）と pitchy の声域・検出率・グラフを確認できます。どちらも WebGPU は不要です。検出率は音程が得られたフレームの割合で、正解率を示すものではありません。
-3. 歌声を聴き比べるには「ボーカル抽出」で SCNet（CPU、約13 MB）、Mel-Band RoFormer（WebGPU または CPU、約464 MB）、Demucs v4、BS-RoFormer から選びます。抽出結果は画面で再生でき、個別のMP3として保存されます。ブラウザによっては複数ダウンロードの許可が必要です。
+3. 歌声を聴き比べるには「ボーカル抽出」で SCNet（CPU、約13 MB）や Mel-Band RoFormer（WebGPU または CPU、約464 MB）を選びます。対応環境では Demucs v4 と BS-RoFormer も選べます。抽出結果は画面で再生でき、個別のMP3として保存されます。ブラウザによっては複数ダウンロードの許可が必要です。
 
-「読み込み」はモデル取得と初期化を含み、「解析」は音声の前後処理を含みます。Mel-Band RoFormer は「冒頭8秒」なら推論1回、「冒頭10秒」では4回です。CPU では10秒の音源に10分以上かかる場合があるため、まずは「冒頭8秒」で試してください。WebGPU 版は実機未検証です。
+「読み込み」はモデル取得と初期化を含み、「解析」は音声の前後処理を含みます。Mel-Band RoFormer は「冒頭8秒」なら推論1回、「冒頭10秒」では4回です。CPU では10秒の解析に数分、環境によっては10分以上かかるため、まずは「冒頭8秒」で試してください。WebGPU 版は実機未検証です。
 
-SwiftF0 は単旋律用です。SCNet と Mel-Band RoFormer はモデルの取得容量以上にメモリを消費するため、PCでの実行を勧めます。CREPE・RMVPE の比較には `bun run download:pitch-models`、BS-RoFormer には `bun run prepare:bs-roformer-webgpu` が必要です。[モデルの出典と検証方法](docs/implementation-notes.md#開発用のモデル比較)
+SwiftF0 は単旋律用です。SCNet と Mel-Band RoFormer はモデルの取得容量以上にメモリを消費するため、PCでの実行を勧めます。追加モデルの CPU 推論は GitHub Pages では1スレッド、クロスオリジン分離と SharedArrayBuffer が有効なローカル環境では最大4スレッドで動作します。
+
+Dev Container では `bun run dev` で起動して[ローカルの比較ページ](http://localhost:35173/model-comparison.html)を開きます。BS-RoFormer を使う場合は、起動前に `bun run prepare:bs-roformer-webgpu` を実行します。[モデルの出典と検証方法](docs/implementation-notes.md#音源解析モデルの比較)
 
 CREPE / RMVPE の ONNX モデルはサイズが大きいため、Git リポジトリにはコミットしません。ローカルで必要な場合は `bun run download:pitch-models` で `public/models/` に取得できます。GitHub Pages へのデプロイでは、GitHub Actions がモデルを取得して Pages artifact に含めます。
 

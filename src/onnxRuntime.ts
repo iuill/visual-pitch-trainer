@@ -7,7 +7,10 @@ type ConfigureOnnxRuntimeWebGpuOptions = {
   powerPreference?: GPURequestAdapterOptions["powerPreference"];
 };
 
-const ONNX_RUNTIME_WASM_URL = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${import.meta.env.VITE_ONNX_RUNTIME_WEB_VERSION}/dist/ort-wasm-simd-threaded.asyncify.wasm`;
+export function onnxRuntimeWasmUrl(device: "wasm" | "webgpu") {
+  const suffix = device === "webgpu" ? ".asyncify" : "";
+  return `https://cdn.jsdelivr.net/npm/onnxruntime-web@${import.meta.env.VITE_ONNX_RUNTIME_WEB_VERSION}/dist/ort-wasm-simd-threaded${suffix}.wasm`;
+}
 
 export function configureOnnxRuntimeWebGpu(
   ort: OnnxRuntimeWebGpu,
@@ -15,7 +18,7 @@ export function configureOnnxRuntimeWebGpu(
 ) {
   ort.env.wasm.numThreads = options.numThreads;
   ort.env.wasm.wasmPaths = {
-    wasm: ONNX_RUNTIME_WASM_URL,
+    wasm: onnxRuntimeWasmUrl("webgpu"),
   };
 
   if (options.powerPreference) {

@@ -127,7 +127,8 @@ const vocalChoices = vocalModels.map((id) => {
 if (gpuMessage || separationMessage) {
   elements.support.hidden = false;
   elements.support.textContent =
-    gpuMessage || `Demucs / BS-RoFormer は使えません。${separationMessage}`;
+    gpuMessage ||
+    `この配信環境では ${existingVocalModels.map(vocalLabel).join(" / ")} を使えません。ボーカル抽出には SCNet または Mel-Band RoFormer を選んでください。`;
 }
 
 function selected<T>(choices: { id: T; input: HTMLInputElement }[]) {

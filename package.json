@@ -21,6 +21,7 @@
     "typecheck": "tsc --noEmit && tsc --project tsconfig.scripts.json"
   },
   "dependencies": {
+    "@audio/neural-separate": "0.7.1",
     "@mediabunny/mp3-encoder": "1.66.8",
     "demucs-web": "^1.0.2",
     "mediabunny": "^1.66.8",
@@ -28,7 +29,6 @@
     "pitchy": "4.1.0"
   },
   "devDependencies": {
-    "@audio/neural-separate": "0.7.1",
     "@biomejs/biome": "^2.6.11",
     "@types/bun": "^1.4.5",
     "typescript": "^7.0.2",

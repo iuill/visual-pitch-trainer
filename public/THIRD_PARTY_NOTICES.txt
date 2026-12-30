@@ -242,11 +242,47 @@ https://github.com/Dream-High/RMVPE
 RMVPE browser integration was informed by rmvpe-onnx:
 https://github.com/NewComer00/rmvpe-onnx
 
-Development-only model comparison
+Model comparison — bundled libraries and on-demand models
 
-The following model files are retrieved on demand by model-comparison.html.
-The production app does not include them. Revisions and SHA-256 checksums
-are in src/comparisonModels.ts.
+Each copyright notice in this section uses the MIT License. The permission
+and warranty terms reproduced above for demucs-web apply to each notice.
+
+Libraries bundled with the comparison page
+
+@audio/neural-separate 0.7.1 and @audio/neural-runtime 0.2.1
+Copyright (c) Dmitry Iv
+Copyright 2026 Dmitry Iv. and audiojs contributors
+https://github.com/audiojs/neural/tree/6df9aedb25cc10e54e9acddad673aac587c079a9
+
+@audio/resample-sinc 1.4.0
+Copyright (c) Dmitry Iv
+https://github.com/audiojs/resample/tree/af451862702cf02d8a294621429fd72a625d7cdb
+
+fourier-transform 2.8.0
+Copyright (c) Dmitry Ivanov
+https://github.com/scijs/fourier-transform/tree/eeb2f236f6a4e16a3ac7cd029d5cb1337ed40741
+
+@audio/neural-separate credits the following projects in its NOTICE for
+code translated into JavaScript.
+https://github.com/audiojs/neural/blob/6df9aedb25cc10e54e9acddad673aac587c079a9/packages/neural-separate/NOTICE
+
+- open-unmix-pytorch and norbert
+  Copyright (c) 2019 Inria (Fabian-Robert Stöter, Antoine Liutkus)
+- Demucs
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+- Music-Source-Separation-Training
+  Copyright (c) 2024 Roman Solovyev (ZFTurbo)
+- cocktail-fork-separation
+  Copyright (c) 2023 Mitsubishi Electric Research Laboratories (MERL)
+- TIGER
+  Copyright (c) 2026 Kai Li
+- pyloudnorm
+  Copyright (c) 2018 Christian Steinmetz
+
+The comparison page (model-comparison.html) downloads the following
+model weights on demand from GitHub and Hugging Face.
+The source file below lists the pinned revisions and SHA-256 checksums.
+https://github.com/iuill/visual-pitch-trainer/blob/main/src/comparisonModels.ts
 
 SwiftF0 v0.3.0 — Copyright (c) 2025-2026 Lars Nieradzik
 https://github.com/lars76/swift-f0/tree/v0.3.0
@@ -255,15 +291,10 @@ https://huggingface.co/audiojs/scnet
 Mel-Band RoFormer — Copyright (c) Kimberley Jensen
 https://huggingface.co/audiojs/mel-roformer
 
-The above models use the MIT License (permission and warranty terms as
-reproduced above for demucs-web). Check the training data conditions before
-commercial use. The SCNet weights were trained on MUSDB18-HQ.
-
-The development tool uses @audio/neural-separate, @audio/neural-runtime,
-@audio/resample-sinc and fourier-transform (MIT, Dmitry Iv. and audiojs
-contributors). See node_modules/@audio/neural-separate/NOTICE for additional
-attributions and license terms.
-https://github.com/audiojs/neural
+The SCNet and Mel-Band RoFormer ONNX exports are provided by audiojs.
+Check the training data conditions before commercial use. SCNet was trained
+on MUSDB18-HQ. The Mel-Band RoFormer checkpoint does not specify its training
+data.
 
 BS-RoFormer ONNX model
 https://huggingface.co/xycld/BS-RoFormer-ONNX

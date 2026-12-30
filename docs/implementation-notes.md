@@ -56,12 +56,12 @@ docs/
 - `src/practiceView.ts` が単音・メロディの画面切り替えと共用のマイク入力を扱う。`src/singlePracticeView.ts` は単音の選択、判定、練習記録を持つ。`src/melodyPracticeView.ts` はメロディの進行、判定、音ごとの集計を持つ。両画面は `src/practiceReadout.ts` を通して状態・音量・検出信頼度を表示する。単音の選択音と練習記録はメロディから戻った後も保持する。試聴・単音・メロディは `src/app.ts` が遅延生成する同じ参考音プレーヤーを使う。
 - `src/gamePractice.ts` と `src/voiceRangeCheck.ts` は初期化時に画面の要素を取得し、各ビューの関数内で実行中の状態を保持する。回答や記録済みの音など、実行中に生成する要素は表示時に更新する。
 - `src/microphone.ts` がマイクの制約指定、入力ノードと波形バッファの準備、フレーム更新、停止と切断、許可待ちで無効になったストリームの解放を扱う。開始時に渡されたフレーム処理はマイク取得の成功後に動き始める。単音・メロディ・発声ゲームは `sampleTarget()`、自分の声域チェックは `sampleVoiceRange()` を使う。`src/pitchDetection.ts` が1フレームのRMSを計算し、「声の拾いやすさ」に応じて検出を実行する。検出信頼度の下限は同じモジュールに定義し、単音・メロディは0.52、発声ゲームは0.9、声域チェックは0.93とする。単音・メロディと発声ゲームは4096サンプル、自分の声域チェックは8192サンプルを使う。
-- `styles.css` はアプリのCSSの入口とする。`styles/shared.css` が土台と共通部品を読み込み、画面固有のCSSと狭い画面の固定操作欄は `styles/` の各ファイルに置く。カスケードレイヤーの順序は `base`、`components`、`screens`、`utilities` とする。追加のスタイルシートは、役割に合ったレイヤーを指定して読み込む。開発用のモデル比較画面は `styles/comparison.css` から共通CSSと比較画面用のルールを読む。
+- `styles.css` はアプリのCSSの入口とする。`styles/shared.css` が土台と共通部品を読み込み、画面固有のCSSと狭い画面の固定操作欄は `styles/` の各ファイルに置く。カスケードレイヤーの順序は `base`、`components`、`screens`、`utilities` とする。追加のスタイルシートは、役割に合ったレイヤーを指定して読み込む。モデル比較画面は `styles/comparison.css` から共通CSSと比較画面用のルールを読む。
 - `src/graphCanvas.ts` は背景・目盛り・声の線・コンボの段階色など、画面とCanvasで共有する色をCSS変数から取得し、表示サイズの監視とCanvasの内部解像度を扱う。音源の声域グラフは表示とPNG出力の両方で、検出点の群れに濃い傾向線を重ねる。Canvasの内部サイズは寸法が変わった場合だけ更新する。
 - 選択欄・入力欄・チェックボックスは共通の枠や状態表示を使う。選択肢の表示とキーボード操作はブラウザ標準の `select` に任せ、欄の幅は各画面の配置に合わせる。キーボードフォーカスはボタンと入力欄の共通アウトラインで示し、ゲームのラジオボタンは対応するカードに同じアウトラインを出す。
 - 単音練習の開始時にグラフへスクロールする条件は、練習画面を1列にするCSSから読む。画面下に操作欄を固定する条件は幅520px以下とする。
 - 単音・メロディ、試聴、音源再生は必要時に生成する共有の AudioContext を使い、ページの通常離脱時に閉じる。ゲームと声域チェックは開始ごとに専用の AudioContext を作り、停止時に閉じる。
-- `src/audioFileView.ts` がファイル選択、結果の表示、再生用音源の長さの照合を扱う。`src/audioFilePlayback.ts` がプレーヤー、ゲイン、一時URL、再生要求、位置通知をまとめて管理する。`src/audioAnalysisPipeline.ts` がモデル確認、デコード、任意のボーカル抽出、推定、推定セッションの解放を行う。開始直後に解析操作をロックし、成功した結果をまとめて画面に反映する。画面を離れれば再生を一時停止し、解析と結果はページ内に保持する。`src/audioRangeGraph.ts` は解析結果からグラフを描き、開発用の比較出力でも使う。
+- `src/audioFileView.ts` がファイル選択、結果の表示、再生用音源の長さの照合を扱う。`src/audioFilePlayback.ts` がプレーヤー、ゲイン、一時URL、再生要求、位置通知をまとめて管理する。`src/audioAnalysisPipeline.ts` がモデル確認、デコード、任意のボーカル抽出、推定、推定セッションの解放を行う。開始直後に解析操作をロックし、成功した結果をまとめて画面に反映する。画面を離れれば再生を一時停止し、解析と結果はページ内に保持する。`src/audioRangeGraph.ts` は解析結果からグラフを描き、モデル比較ページのPNG出力でも使う。
 
 ローカル確認は Dev Container 内の Bun + Vite を使い、可能であれば外部ブラウザで開く。
 
@@ -148,7 +148,7 @@ Version v1.0.0 (c8c76eaffa70)
 - WebGPU 対応ブラウザでは Demucs / RoFormer 系モデル / ONNX Runtime Web によるボーカル抽出を任意で実行
 - 音源ファイル解析では RMVPE / pitchy / CREPE small / medium / large / full を選択可能
 - 解析用音源または別指定の再生用音源を再生し、声域グラフ上の現在位置を表示
-- 開発用にピッチ推定モデル比較PNGと選択したボーカル抽出モデルのMP3を出力
+- 「音源解析モデルの比較」でピッチ推定結果のPNGと選択したボーカル抽出モデルのMP3を出力
 
 ## UI設計方針
 
@@ -313,22 +313,24 @@ RoFormer 系モデルの URL は必要に応じて `VITE_BS_ROFORMER_FP16_MODEL_
 
 BS-RoFormer のローカル検証では、Dev Container 内で `bun run prepare:bs-roformer-webgpu` を実行して `public/models/` にローカルONNXを生成する。このスクリプトは `uv` で `.tmp/onnx-tools` に Python venv を作り、`scripts/requirements-bs-roformer-webgpu.txt` のハッシュ付き lock に従って `onnx` / `onnxconverter-common` / `numpy` などをインストールして変換する。lock は Dev Container の Python 3.11 / Linux x86_64 環境を前提にしているため、Dev Container も `linux/amd64` で起動する。
 
-Demucs / ONNX Runtime Web の実行では SharedArrayBuffer が必要になる場合があるため、公開環境では Cross-Origin-Opener-Policy と Cross-Origin-Embedder-Policy のレスポンスヘッダが必要になる。Cloudflare Pages 向けには `public/_headers` を配置している。GitHub Pages ではこのヘッダを設定できないため、ボーカル抽出は動かない可能性がある。
+Demucs v4 と BS-RoFormer は WebGPU、クロスオリジン分離、SharedArrayBuffer を必須とする。Vite の開発サーバとプレビューでは Cross-Origin-Opener-Policy と Cross-Origin-Embedder-Policy のレスポンスヘッダを返す。Cloudflare Pages 向けには `public/_headers` を配置している。GitHub Pages ではクロスオリジン分離が無効なため、通常画面・比較ページともにこの2モデルは使えない。
 
-ライセンス面では、Mediabunny と `@mediabunny/mp3-encoder` は MPL-2.0、MP3 エンコードで使う LAME は LGPL、demucs-web、ONNX Runtime Web、onnxcrepe、VoiceConversionWebUI の RMVPE モデルは MIT として扱う。RoFormer 系の実行コードと既定参照モデルも配布元の MIT 表記を前提に扱うが、BS-RoFormer は配布元が商用前の学習データ条件確認を推奨しているため、その注意をUI、ドキュメント、`public/THIRD_PARTY_NOTICES.txt` に残す。ONNX Runtime Web の依存に Apache-2.0、BSD-3-Clause、ISC のパッケージが含まれるため、`public/THIRD_PARTY_NOTICES.txt` に追記している。Workers Static Assets の単一ファイルサイズ上限を避けるため、ONNX Runtime Web の WASM ファイルはアプリに同梱せず jsDelivr から実行時に取得する。Demucs のボーカル抽出モデルもアプリに同梱せず、既定では Hugging Face 上の `timcsy/demucs-web-onnx` の `htdemucs_embedded.onnx` を実行時に取得する。BS-RoFormer は開発時に `public/models/bs-roformer-fp16-webgpu.onnx` を生成して使い、公開ビルドでは `VITE_BS_ROFORMER_FP16_MODEL_URL` で配信用 URL を指定した場合のみ有効にする。CREPE 推定モデルは GitHub Releases 直リンクがブラウザの CORS 制約に当たりやすいため、アプリ実行時は `models/crepe-small.onnx`、`models/crepe-medium.onnx`、`models/crepe-large.onnx`、`models/crepe-full.onnx` を参照する。RMVPE モデルも `models/rmvpe.onnx` を参照する。これらは GitHub Pages のサブパス配信でも解決できるように相対URLにしている。ONNX モデルは Git リポジトリにはコミットせず、ローカルでは `bun run download:pitch-models`、GitHub Pages デプロイでは GitHub Actions の `Download pitch models for GitHub Pages` ステップで `public/models/` に取得してから build する。ランタイムで別モデルを使う場合は `VITE_RMVPE_MODEL_URL`、`VITE_DEMUCS_MODEL_URL`、`VITE_BS_ROFORMER_FP16_MODEL_URL` を使う。`VITE_CREPE_MODEL_URL` は現状 CREPE small の差し替えにのみ使い、ダウンロード元の差し替えは `CREPE_SMALL_MODEL_SOURCE_URL` など size 別の環境変数を使う。
+ライセンス面では、Mediabunny と `@mediabunny/mp3-encoder` は MPL-2.0、MP3 エンコードで使う LAME は LGPL、demucs-web、ONNX Runtime Web、onnxcrepe、VoiceConversionWebUI の RMVPE モデルは MIT として扱う。RoFormer 系の実行コードと既定参照モデルも配布元の MIT 表記を前提に扱うが、BS-RoFormer は配布元が商用前の学習データ条件確認を推奨しているため、その注意をUI、ドキュメント、`public/THIRD_PARTY_NOTICES.txt` に残す。ONNX Runtime Web の依存に Apache-2.0、BSD-3-Clause、ISC のパッケージが含まれるため、`public/THIRD_PARTY_NOTICES.txt` に追記している。Workers Static Assets の単一ファイルサイズ上限を避けるため、公開ビルドでは ONNX Runtime Web の WASM ファイルを同梱せず、インストールした版に固定した jsDelivr の URL から実行時に取得する。Demucs のボーカル抽出モデルもアプリに同梱せず、既定では Hugging Face 上の `timcsy/demucs-web-onnx` の `htdemucs_embedded.onnx` を実行時に取得する。BS-RoFormer は開発時に `public/models/bs-roformer-fp16-webgpu.onnx` を生成して使い、公開ビルドでは `VITE_BS_ROFORMER_FP16_MODEL_URL` で配信用 URL を指定した場合のみ有効にする。CREPE 推定モデルは GitHub Releases 直リンクがブラウザの CORS 制約に当たりやすいため、アプリ実行時は `models/crepe-small.onnx`、`models/crepe-medium.onnx`、`models/crepe-large.onnx`、`models/crepe-full.onnx` を参照する。RMVPE モデルも `models/rmvpe.onnx` を参照する。これらは GitHub Pages のサブパス配信でも解決できるように相対URLにしている。ONNX モデルは Git リポジトリにはコミットせず、ローカルでは `bun run download:pitch-models`、GitHub Pages デプロイでは GitHub Actions の `Download pitch models for GitHub Pages` ステップで `public/models/` に取得してから build する。ランタイムで別モデルを使う場合は `VITE_RMVPE_MODEL_URL`、`VITE_DEMUCS_MODEL_URL`、`VITE_BS_ROFORMER_FP16_MODEL_URL` を使う。`VITE_CREPE_MODEL_URL` は現状 CREPE small の差し替えにのみ使い、ダウンロード元の差し替えは `CREPE_SMALL_MODEL_SOURCE_URL` など size 別の環境変数を使う。
 
 音源グラフは、短いフレームごとの検出点を薄い点群で表示し、近傍中央値から作った中心線を重ねる。ピッチ検出は子音、息、リバーブ、分離ノイズで瞬間的に乱れるため、全点を連続線で結ばない。再生位置の縦線、時刻、音名はCanvasに重ねたDOMで表示し、長いグラフでは現在位置が見えるようにスクロールする。Canvasのサイズの計測は表示・音源・レイアウトの変更時に行い、描画範囲や解析結果が変わったときに背景グラフと中心線を描き直す。
 
-### 開発用のモデル比較
+### 音源解析モデルの比較
 
-開発サーバの `/model-comparison.html` は公開ビルドから独立している。`src/modelComparisonTool.ts` で音源を一度デコードし、必要なら冒頭を切り出す。PNG比較では先に選んだ抽出モデルを一度だけ使い、同じ音声で各推定器を順番に実行する。MP3比較ではモデルごとに元の音声から抽出する。個別の失敗を表示して残りを続ける。検出率は推定器ごとの有効フレーム数を全フレーム数で割った値で、ノイズや伴奏の誤検出でも高くなる。従来の CREPE・RMVPE は `bun run download:pitch-models`、BS-RoFormer は `bun run prepare:bs-roformer-webgpu` で準備する。
+Vite は `index.html` と `model-comparison.html` をビルドする。トップページ末尾の「開発者向け機能」から[音源解析モデルの比較](https://iuill.github.io/visual-pitch-trainer/model-comparison.html)には `./model-comparison.html` で移動し、「練習画面へ戻る」は `./` を参照する。どちらも相対リンクでサブパス配信に対応する。
+
+`src/modelComparisonTool.ts` で音源を一度デコードし、必要なら冒頭を切り出す。PNG比較では先に選んだ抽出モデルを一度だけ使い、同じ音声で各推定器を順番に実行する。MP3比較ではモデルごとに元の音声から抽出する。個別の失敗を表示して残りを続ける。検出率は推定器ごとの有効フレーム数を全フレーム数で割った値で、ノイズや伴奏の誤検出でも高くなる。ローカル開発時は CREPE・RMVPE を `bun run download:pitch-models`、BS-RoFormer を `bun run prepare:bs-roformer-webgpu` で準備する。
 
 `src/comparisonProgress.ts` でモデルごとに実行環境の読み込み、モデル取得、検証、初期化を計測する。実行全体からこの時間を引いた「解析」には、読み込み前の特徴量計算、推論、後処理、セッション解放などが含まれる。共通のデコード、グラフ描画、MP3変換は計測対象外。BS-RoFormer はウォームアップ直後に抽出開始を通知し、リサンプルと最初の区間から解析に含める。
 
-追加モデルは `src/comparisonModels.ts` で取得元のリビジョン・バイト数・SHA-256を固定し、実行前に検証する。GitHub または Hugging Face から実行時に取得し、ブラウザのHTTPキャッシュ以外に永続保存しない。音源・解析結果は送信しない。WASM は Vite から開発環境の onnxruntime-web と同じ版を読み込む。追加モデルのCPU推論では、クロスオリジン分離と SharedArrayBuffer が有効なら最大4スレッド、それ以外は1スレッドを使う。
+追加モデルは `src/comparisonModels.ts` で取得元のリビジョン・バイト数・SHA-256を固定し、実行前に検証する。GitHub または Hugging Face から実行時に取得し、ブラウザのHTTPキャッシュ以外に永続保存しない。音源・解析結果は送信しない。`src/comparisonRuntime.ts` は追加モデルに必要な CPU 用または WebGPU 用の WASM を実行時に読み込む。開発サーバではローカルの `onnxruntime-web` を使い、公開ビルドでは同じ版を jsDelivr から取得する。CPU 推論はクロスオリジン分離と SharedArrayBuffer が有効なら最大4スレッド、GitHub Pages など条件を満たさない環境では1スレッドで実行する。
 
 - [SwiftF0 v0.3.0](https://github.com/lars76/swift-f0/tree/v0.3.0)（MIT）は16 kHzモノラルをCPUで処理する。16 ms刻みで4秒ずつ、前11・後10フレームを追加して境界の重複を除く。無音・信頼度0.5未満を除き、既存モデルと同じ82〜1047 Hz、RMS下限0.004、外れ値補正を使う。
-- [SCNet int8](https://huggingface.co/audiojs/scnet)（CPU）と [Mel-Band RoFormer fp16](https://huggingface.co/audiojs/mel-roformer)（WebGPU または CPU）は、開発依存の [@audio/neural-separate](https://github.com/audiojs/neural/tree/main/packages/neural-separate) にリサンプル・スペクトル変換・区間の合成を任せる。Mel-Band RoFormer は同じ重みを使い、CPU での実行は明示的に選んだ場合に限る。8秒を超えると前後に4秒ずつ反射パディングを追加し、8秒の窓を4秒ずつずらすため、10秒では4区間を処理する。抽出ごとに専用Workerを起動し、終了時や画面からの AbortSignal による中止時に破棄する。両モデルの配布元はMIT表記。SCNet は MUSDB18-HQ を使用し、Mel-Band RoFormer の訓練データは未公表のため、商用利用前に条件を確認する。
+- [SCNet int8](https://huggingface.co/audiojs/scnet)（CPU）と [Mel-Band RoFormer fp16](https://huggingface.co/audiojs/mel-roformer)（WebGPU または CPU）は、[@audio/neural-separate](https://github.com/audiojs/neural/tree/main/packages/neural-separate) にリサンプル・スペクトル変換・区間の合成を任せる。Mel-Band RoFormer は同じ重みを使い、CPU での実行は明示的に選んだ場合に限る。8秒を超えると前後に4秒ずつ反射パディングを追加し、8秒の窓を4秒ずつずらすため、10秒では4区間を処理する。抽出ごとに専用Workerを起動し、終了時や画面からの AbortSignal による中止時に破棄する。両モデルの配布元はMIT表記。SCNet は MUSDB18-HQ を使用し、Mel-Band RoFormer の訓練データは未公表のため、商用利用前に条件を確認する。
 
 ## 技術構成
 
@@ -421,7 +423,7 @@ Vite構成では、`bun run build` で生成される `dist/` を配信すれば
 
 Viteの`buildServiceWorker()`が書き出し済みのHTML・JS・CSS・画面内画像・ライセンス文書からプリキャッシュ一覧と内容ハッシュを作り、`scripts/service-worker.js`から`sw.js`を生成する。最終HTMLの内容もハッシュに含める。JSは古い画面から遅延チャンクを参照できるよう全チャンクを保持する。ハッシュ付きJS/CSSはHTTPキャッシュを再利用し、インストール用アイコンはプリキャッシュ対象にしない。モデル、WASM、外部リクエスト、音声入力は対象外。
 
-URLとキャッシュ名はService Workerのscope基準とする。アプリシェルはscope直下と`index.html`へのナビゲーションにだけ返し、`THIRD_PARTY_NOTICES.txt`はオフラインでも原文を返す。録音WAVは利用時に、WAV素材の内容ハッシュを使った別キャッシュへ保存する。アプリ本体の更新では保持し、音源素材が変わったときだけ更新する。activateでは同じscopeの現行シェルと現行音源キャッシュを残し、旧版だけを削除する。
+URLとキャッシュ名はService Workerのscope基準とする。scope直下と`index.html`へのナビゲーションには練習画面を、`model-comparison.html`には比較ページを返す。`THIRD_PARTY_NOTICES.txt`はオフラインでも原文を返す。録音WAVは利用時に、WAV素材の内容ハッシュを使った別キャッシュへ保存する。アプリ本体の更新では保持し、音源素材が変わったときだけ更新する。activateでは同じscopeの現行シェルと現行音源キャッシュを残し、旧版だけを削除する。
 
 更新は既存ウィンドウが閉じるまで待ち、`skipWaiting()`による強制更新はしない。オフライン利用はキャッシュ準備後に限り、ブラウザの保存領域の削除・制限の影響を受ける。Chromiumの合成音入力、オフライン起動、更新待機、サブパス配信とインストール要件の検査で確認し、実声・iOS実機・OSのホーム画面へのインストールは未検証。
 

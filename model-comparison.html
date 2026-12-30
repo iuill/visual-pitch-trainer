@@ -3,12 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>音源解析モデルの比較</title>
+    <title>音源解析モデルの比較 | 音程トレーニング道場</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   </head>
   <body>
     <main class="app-shell comparison-page">
+      <a class="practice-link" href="./"><span aria-hidden="true">←</span>練習画面へ戻る</a>
       <h1>音源解析モデルの比較</h1>
-      <p class="lead">音源はブラウザ内で解析し、外部に送信しません。追加モデルは実行時に取得するため、2回目以降もネット接続が必要な場合があります。</p>
+      <p class="lead">音源はブラウザ内で解析し、外部に送信しません。選んだモデルを実行時に読み込むため、2回目以降もネット接続が必要な場合があります。</p>
       <fieldset id="comparisonControls">
         <legend class="visually-hidden">比較条件</legend>
         <div class="panel comparison-source">
@@ -42,7 +44,7 @@
             <fieldset id="vocalOptions" class="model-options">
               <legend>抽出モデル（複数選択可）</legend>
             </fieldset>
-            <p class="compatibility-note">Mel-Band RoFormer（約464 MB）は多くのメモリを使います。CPU では冒頭10秒の解析に10分以上かかる場合があります。まずは「冒頭8秒」でお試しください。WebGPU 版は実機未検証です。</p>
+            <p class="compatibility-note">Mel-Band RoFormer（約464 MB）は多くのメモリを使います。CPU では冒頭10秒の解析に数分、環境によっては10分以上かかります。まずは「冒頭8秒」でお試しください。WebGPU 版は実機未検証です。</p>
             <p>商用利用前に各モデルの学習データの条件をご確認ください。</p>
             <button id="compareVocals" class="secondary-button" type="button" disabled>ボーカルを抽出してMP3を保存</button>
           </section>
