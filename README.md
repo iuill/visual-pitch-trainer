@@ -3,7 +3,7 @@
 [![HTML](https://img.shields.io/badge/HTML-5-E34F26?logo=html5&logoColor=white)](https://developer.mozilla.org/docs/Web/HTML)
 [![CSS](https://img.shields.io/badge/CSS-3-1572B6?logo=css&logoColor=white)](https://developer.mozilla.org/docs/Web/CSS)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-8.4.1-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8.4.4-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![Bun](https://img.shields.io/badge/Bun-1.4.5-000000?logo=bun&logoColor=white)](https://bun.sh/)
 
 [English README](README_en.md)
@@ -99,7 +99,7 @@ HTTPS配信時に、対応ブラウザのインストール操作やホーム画
 
 VS Code でこのリポジトリを開き、`Dev Containers: Reopen in Container` を実行してください。
 
-コンテナには Node.js、Bun、GitHub CLI (`gh`) などが入ります。Bun の期待バージョンは `.bun-version` と `package.json` の `packageManager` に記載しています。
+コンテナは Debian Bookworm ベースで、Node.js 26 LTS、Bun、GitHub CLI (`gh`)、uv などが入ります。Bun の期待バージョンは `.bun-version` と `package.json` の `packageManager` に記載しています。
 
 GitHub CLI はホストの `~/.config/gh` をコンテナの `/home/node/.config/gh` へ読み書き可能な状態で共有し、`GH_CONFIG_DIR` に指定します。起動前にホストで `gh auth login` を済ませてください。コンテナ内でもホストと同じGitHub認証を使います。
 

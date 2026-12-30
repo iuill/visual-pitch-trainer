@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/devcontainers/typescript-node:5.2.7-22-bookworm@sha256:1496646b51a0aef4e76367a6bd5607a2b2bfeadfdd92026b9f2ec691bc0d25d9
+FROM mcr.microsoft.com/devcontainers/typescript-node:5.2.7-26-bookworm@sha256:37a0de6c51d0154ff7035b7471780b379286637207359e1b852704891452bdbd
 
 ENV TZ=Asia/Tokyo
 

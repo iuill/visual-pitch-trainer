@@ -3,7 +3,7 @@
 [![HTML](https://img.shields.io/badge/HTML-5-E34F26?logo=html5&logoColor=white)](https://developer.mozilla.org/docs/Web/HTML)
 [![CSS](https://img.shields.io/badge/CSS-3-1572B6?logo=css&logoColor=white)](https://developer.mozilla.org/docs/Web/CSS)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-8.4.1-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8.4.4-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![Bun](https://img.shields.io/badge/Bun-1.4.5-000000?logo=bun&logoColor=white)](https://bun.sh/)
 
 A web app that visually supports vocal pitch practice and vocal-range checks for people who are deaf or hard of hearing.
@@ -94,7 +94,7 @@ This app is built with Bun + Vite + TypeScript. After a production build, it can
 
 Open this repository in VS Code and run `Dev Containers: Reopen in Container`.
 
-The container includes Node.js, Bun, GitHub CLI (`gh`), and related development tools. The expected Bun version is defined in `.bun-version` and the `packageManager` field in `package.json`.
+The Debian Bookworm container includes Node.js 26 LTS, Bun, GitHub CLI (`gh`), and uv. The expected Bun version is defined in `.bun-version` and the `packageManager` field in `package.json`.
 
 GitHub CLI shares the host's `~/.config/gh` read-write at `/home/node/.config/gh`, which is set as `GH_CONFIG_DIR`. Sign in with `gh auth login` on the host before starting the container. The container uses the same GitHub authentication as the host.
 
