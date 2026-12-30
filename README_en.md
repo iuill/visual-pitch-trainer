@@ -57,7 +57,7 @@ The shared range, instrument, volume, microphone and tolerance settings apply im
 - Extract vocals before analysis in WebGPU-capable browsers
 - Save extracted vocals as an MP3 file
 - Estimate audio-file pitch with RMVPE / CREPE ONNX models in WebGPU-capable browsers
-- Export a development PNG comparing pitchy / CREPE / RMVPE pitch graphs
+- Export a development PNG comparing SwiftF0 / pitchy / CREPE / RMVPE pitch graphs
 - Play either the analyzed audio file or a separately selected playback audio file while following the current position on the vocal range graph
 - Responsive UI for desktop, tablet, and smartphone browsers
 
@@ -221,9 +221,13 @@ docker run --rm -it --gpus all -v ${PWD}:/workdir beveradb/audio-separator:gpu "
 
 Pitch estimation can use the default RMVPE model, lightweight pitchy, or CREPE small / medium / large / full for comparison. The default RMVPE option is intended for gaming-PC-class machines; on typical PCs and smartphones, choose lightweight pitchy. Real-time microphone pitch detection still uses pitchy. Runtime model URLs can be customized with `VITE_RMVPE_MODEL_URL`, `VITE_DEMUCS_MODEL_URL`, and `VITE_BS_ROFORMER_FP16_MODEL_URL`; `VITE_CREPE_MODEL_URL` currently affects only CREPE small. For local development or non-GitHub Pages builds, fetch the bundled pitch models with `bun run download:pitch-models`. The model download script uses size-specific source env vars such as `CREPE_SMALL_MODEL_SOURCE_URL`.
 
-Start `bun run dev` and open `http://localhost:35173/model-comparison.html` (Dev Container host URL) to use the comparison tools. The pitch-estimator comparison exports one combined PNG with pitchy, CREPE small / medium / large / full, and RMVPE results stacked vertically. RMVPE uses the bundled `lj1995/VoiceConversionWebUI` `rmvpe.onnx` model.
+### Development model comparison
 
-The development-only all vocal extraction models MP3 export runs Demucs v4 and BS-RoFormer fp16 2-stem in sequence on the same analysis audio and exports each available model's extracted vocal as a separate MP3. Some browsers may require permission for multiple file downloads.
+Start `bun run dev` and open [the comparison page](http://localhost:35173/model-comparison.html) (Dev Container host URL). Choose the entire recording or its first 8, 10 (default) or 30 seconds. The tool decodes the entire file before trimming. The default comparison runs SwiftF0 (135 KB, monophonic) and pitchy on CPU and exports a PNG with pitch ranges, detection coverage and graphs. Coverage counts frames with detected pitch and does not measure accuracy. Loading time includes model downloads and initialization. Analysis time includes audio preprocessing and postprocessing. For accompanied recordings you can extract vocals before pitch comparison.
+
+Choose SCNet (CPU, 13 MB), Mel-Band RoFormer (WebGPU or CPU, 464 MB), Demucs v4 or BS-RoFormer to preview and save a separate vocal MP3 for each selected model. Multiple downloads may require permission. Use a PC with ample memory. For Mel-Band RoFormer try 8 seconds first (one inference pass). A 10-second clip takes four passes and may take over 10 minutes on CPU. The WebGPU option has yet to be tested on a hardware GPU.
+
+The three new development models are fetched on demand. Repeat runs may also require internet access. Audio stays in the browser. For CREPE and RMVPE run `bun run download:pitch-models` first. For BS-RoFormer run `bun run prepare:bs-roformer-webgpu`.
 
 After analysis, the app shows the estimated vocal range, the commonly used range, the center area, and the percentage of audio where voice-like pitch was detected. The result is still an approximation because breaths, consonants, reverb, backing vocals, and separation artifacts may remain.
 

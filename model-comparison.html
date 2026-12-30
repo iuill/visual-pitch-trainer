@@ -7,23 +7,54 @@
   </head>
   <body>
     <main class="app-shell comparison-page">
-      <section class="panel control-panel">
-        <h1>音源解析モデルの比較</h1>
-        <p>ローカルの音源・動画をブラウザ内で処理します。モデルの実行には WebGPU が必要です。</p>
-        <fieldset id="comparisonControls">
-          <legend>比較する音源</legend>
-          <div>
-            <label for="comparisonFile">音源または動画</label>
+      <h1>音源解析モデルの比較</h1>
+      <p class="lead">音源はブラウザ内で解析し、外部に送信しません。追加モデルは実行時に取得するため、2回目以降もネット接続が必要な場合があります。</p>
+      <fieldset id="comparisonControls">
+        <legend class="visually-hidden">比較条件</legend>
+        <div class="panel comparison-source">
+          <label>音源または動画
             <input id="comparisonFile" type="file" accept="audio/*,video/*" />
-          </div>
-          <div>
-            <label for="comparisonVocalModel">ピッチ比較前のボーカル抽出</label>
-            <select id="comparisonVocalModel"></select>
-          </div>
-          <button id="comparePitch" class="secondary-button" type="button" disabled>ピッチ推定モデル比較PNG出力</button>
-          <button id="compareVocals" class="secondary-button" type="button" disabled>全ボーカル抽出モデルMP3出力</button>
-        </fieldset>
-        <p id="comparisonStatus" role="status"></p>
+          </label>
+          <label>解析範囲
+            <select id="comparisonDuration">
+              <option value="0">全体</option>
+              <option value="8">冒頭8秒</option>
+              <option value="10" selected>冒頭10秒</option>
+              <option value="30">冒頭30秒</option>
+            </select>
+          </label>
+        </div>
+        <div class="comparison-options">
+          <section class="panel">
+            <h2>ピッチ推定</h2>
+            <p>同じ音源で声域と音程の軌跡を比べます。SwiftF0 は単独の歌声向けです。</p>
+            <label>推定前のボーカル抽出
+              <select id="comparisonVocalModel"></select>
+            </label>
+            <fieldset id="pitchOptions" class="model-options">
+              <legend>推定モデル（複数選択可）</legend>
+            </fieldset>
+            <button id="comparePitch" class="secondary-button" type="button" disabled>音程を比較してPNGを保存</button>
+          </section>
+          <section class="panel">
+            <h2>ボーカル抽出</h2>
+            <p>選んだモデルを順に実行し、歌声を個別に保存します。まずは短い区間でお試しください。</p>
+            <fieldset id="vocalOptions" class="model-options">
+              <legend>抽出モデル（複数選択可）</legend>
+            </fieldset>
+            <p class="compatibility-note">Mel-Band RoFormer（約464 MB）は多くのメモリを使います。CPU では冒頭10秒の解析に10分以上かかる場合があります。まずは「冒頭8秒」でお試しください。WebGPU 版は実機未検証です。</p>
+            <p>商用利用前に各モデルの学習データの条件をご確認ください。</p>
+            <button id="compareVocals" class="secondary-button" type="button" disabled>ボーカルを抽出してMP3を保存</button>
+          </section>
+        </div>
+      </fieldset>
+      <p id="comparisonSupport" class="compatibility-note" hidden></p>
+      <section class="panel comparison-output">
+        <h2>比較結果</h2>
+        <p id="comparisonStatus" role="status">音源または動画を選んでください。</p>
+        <button id="stopComparison" class="secondary-button" type="button" hidden>抽出を中止</button>
+        <ul id="comparisonResults"></ul>
+        <div id="comparisonPreview"></div>
       </section>
     </main>
     <script type="module" src="./src/modelComparisonTool.ts"></script>

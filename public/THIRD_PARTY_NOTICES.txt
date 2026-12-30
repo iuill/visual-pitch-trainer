@@ -242,6 +242,29 @@ https://github.com/Dream-High/RMVPE
 RMVPE browser integration was informed by rmvpe-onnx:
 https://github.com/NewComer00/rmvpe-onnx
 
+Development-only model comparison
+
+The following model files are retrieved on demand by model-comparison.html.
+The production app does not include them. Revisions and SHA-256 checksums
+are in src/comparisonModels.ts.
+
+SwiftF0 v0.3.0 — Copyright (c) 2025-2026 Lars Nieradzik
+https://github.com/lars76/swift-f0/tree/v0.3.0
+SCNet — Copyright (c) 2024 starrytong
+https://huggingface.co/audiojs/scnet
+Mel-Band RoFormer — Copyright (c) Kimberley Jensen
+https://huggingface.co/audiojs/mel-roformer
+
+The above models use the MIT License (permission and warranty terms as
+reproduced above for demucs-web). Check the training data conditions before
+commercial use. The SCNet weights were trained on MUSDB18-HQ.
+
+The development tool uses @audio/neural-separate, @audio/neural-runtime,
+@audio/resample-sinc and fourier-transform (MIT, Dmitry Iv. and audiojs
+contributors). See node_modules/@audio/neural-separate/NOTICE for additional
+attributions and license terms.
+https://github.com/audiojs/neural
+
 BS-RoFormer ONNX model
 https://huggingface.co/xycld/BS-RoFormer-ONNX
 

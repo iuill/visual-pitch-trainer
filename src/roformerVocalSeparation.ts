@@ -90,13 +90,14 @@ export async function extractVocalsWithRoformer(
     );
   }
 
-  const stereoAudio = await resampleToStereo(decodedAudio, config.sampleRate);
   options.onProgress?.({ phase: "loading-model" });
   const session = await createRoformerSession(ortRuntime, config, options);
 
   try {
     await validateRoformerWarmup(session, ortRuntime, config);
 
+    options.onProgress?.({ phase: "separating", progress: 0 });
+    const stereoAudio = await resampleToStereo(decodedAudio, config.sampleRate);
     const separated = await separateWithRoformerSession(
       stereoAudio,
       session,

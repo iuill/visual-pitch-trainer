@@ -62,7 +62,7 @@ Browser
 - 伴奏入り音源は、WebGPU 対応ブラウザではボーカルを抽出してから解析できる
 - 抽出したボーカル音声を MP3 として保存できる
 - WebGPU 対応ブラウザでは、RMVPE / CREPE の ONNX モデルで音源のピッチを推定できる
-- 開発用に、既存の pitchy / CREPE / RMVPE の声域グラフを1枚のPNGで比較できる
+- 開発用に、SwiftF0 / pitchy / CREPE / RMVPE の声域グラフを1枚のPNGで比較できる
 - 解析対象または別指定の再生用音源を再生しながら、声域グラフ上の現在位置を確認できる
 - PC、タブレット、スマートフォンで使えるレスポンシブUI
 
@@ -244,9 +244,17 @@ bun run prepare:bs-roformer-webgpu
 
 「ピッチ推定」では、音源ファイル解析の推定器を選べます。既定の `RMVPE` はゲーミングPCでの利用想定です。通常のPCやスマートフォンでは軽量な `pitchy`、比較したい場合は `CREPE small / medium / large / full` も選べます。マイクのリアルタイム音程検出は引き続き軽量な `pitchy` を使います。CREPE は公開成果物に含めた `yqzhishen/onnxcrepe` のモデル、RMVPE は公開成果物に含めた `lj1995/VoiceConversionWebUI` の `rmvpe.onnx` を使います。ランタイムで別モデルを使う場合は、ビルド時に `VITE_RMVPE_MODEL_URL`、`VITE_DEMUCS_MODEL_URL`、`VITE_BS_ROFORMER_FP16_MODEL_URL` を指定できます。`VITE_CREPE_MODEL_URL` は現状 CREPE small のランタイム差し替えにのみ使います。GitHub Actions やローカルのモデル取得元を変える場合は、`scripts/download-pitch-models.ts` の `CREPE_SMALL_MODEL_SOURCE_URL` など size 別の環境変数を使います。
 
-開発用の比較ツールは、`bun run dev` で起動して `http://localhost:35173/model-comparison.html`（Dev Container の場合）で開きます。「ピッチ推定モデル比較PNG出力」では、既存の `pitchy`、CREPE small / medium / large / full、RMVPE の結果を縦に並べた1枚のPNGを出力できます。RMVPE は同梱した `lj1995/VoiceConversionWebUI` の `rmvpe.onnx` を使います。
+### 開発用のモデル比較
 
-開発用の「全ボーカル抽出モデルMP3出力」では、同じ解析用音源に対して Demucs v4、BS-RoFormer fp16 2-stem を順番に実行し、実行可能なモデルの抽出ボーカルを個別の MP3 として出力できます。ブラウザによっては複数ファイルのダウンロード許可が必要です。
+`bun run dev` で起動して [モデル比較](http://localhost:35173/model-comparison.html)（Dev Container の場合）を開きます。比較ツールと追加の3モデルは開発専用です。追加モデルは実行時に取得します。2回目以降もインターネット接続が必要な場合があります。音源はブラウザ内で処理します。
+
+1. 音源または動画を選び、全体または冒頭8秒・10秒（既定）・30秒を指定します。ファイル全体をデコードした後に指定範囲を切り出します。
+2. 歌声のみの音源なら「抽出せずに比較」、伴奏入りなら「推定前のボーカル抽出」で SCNet を選びます。「音程を比較してPNGを保存」で、既定の SwiftF0（約135 KB）と pitchy の声域・検出率・グラフを確認できます。どちらも WebGPU は不要です。検出率は音程が得られたフレームの割合で、正解率を示すものではありません。
+3. 歌声を聴き比べるには「ボーカル抽出」で SCNet（CPU、約13 MB）、Mel-Band RoFormer（WebGPU または CPU、約464 MB）、Demucs v4、BS-RoFormer から選びます。抽出結果は画面で再生でき、個別のMP3として保存されます。ブラウザによっては複数ダウンロードの許可が必要です。
+
+「読み込み」はモデル取得と初期化を含み、「解析」は音声の前後処理を含みます。Mel-Band RoFormer は「冒頭8秒」なら推論1回、「冒頭10秒」では4回です。CPU では10秒の音源に10分以上かかる場合があるため、まずは「冒頭8秒」で試してください。WebGPU 版は実機未検証です。
+
+SwiftF0 は単旋律用です。SCNet と Mel-Band RoFormer はモデルの取得容量以上にメモリを消費するため、PCでの実行を勧めます。CREPE・RMVPE の比較には `bun run download:pitch-models`、BS-RoFormer には `bun run prepare:bs-roformer-webgpu` が必要です。[モデルの出典と検証方法](docs/implementation-notes.md#開発用のモデル比較)
 
 CREPE / RMVPE の ONNX モデルはサイズが大きいため、Git リポジトリにはコミットしません。ローカルで必要な場合は `bun run download:pitch-models` で `public/models/` に取得できます。GitHub Pages へのデプロイでは、GitHub Actions がモデルを取得して Pages artifact に含めます。
 

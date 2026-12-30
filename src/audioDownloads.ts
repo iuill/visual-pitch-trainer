@@ -1,5 +1,3 @@
-import type { VocalSeparationModelId } from "./vocalSeparation";
-
 export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -11,10 +9,7 @@ export function downloadBlob(blob: Blob, fileName: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function vocalDownloadName(
-  file: File,
-  modelId: VocalSeparationModelId,
-): string {
+export function vocalDownloadName(file: File, modelId: string): string {
   return `${audioFileBaseName(file)}-${modelId}-vocals.mp3`;
 }
 
