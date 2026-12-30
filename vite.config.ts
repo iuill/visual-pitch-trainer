@@ -139,7 +139,13 @@ function buildServiceWorker(): Plugin {
       ];
       const files = [
         ...HTML_ENTRIES,
-        ...Object.keys(bundle).filter((file) => /\.(js|css)$/.test(file)),
+        // The comparison worker only selects WASM or WebGPU. Keep the optional
+        // WebGL chunk available on demand without downloading it on install.
+        ...Object.keys(bundle).filter(
+          (file) =>
+            /\.(js|css)$/.test(file) &&
+            !file.startsWith("assets/ort.webgl.min-"),
+        ),
         ...staticFiles,
       ];
       const template = readFileSync("scripts/service-worker.js", "utf8");

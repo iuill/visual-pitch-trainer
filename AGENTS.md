@@ -24,7 +24,7 @@
   - `src/audioFileView.ts` / `src/audioAnalysisPipeline.ts`: 音源の声域確認と解析の流れ。
   - `src/audioFilePlayback.ts`: 音源プレーヤーと一時URL、再生位置の管理。
   - `src/audioRangeGraph.ts` / `src/singlePracticeGraph.ts`: 音源の声域と単音練習のグラフ描画。
-  - `model-comparison.html` / `src/modelComparisonTool.ts`: 開発用の音源解析モデル比較。
+  - `model-comparison.html` / `src/modelComparisonTool.ts`: 公開サイトの「開発者向け機能」から開く音源解析モデルの比較。
   - `src/pitchMath.ts`: 音名、MIDI、周波数、音程差などの計算。
   - `src/pitchDetection.ts`: `pitchy` を使った音程検出。
   - `src/graphModel.ts`: グラフ描画用の座標・表示範囲計算。

@@ -315,6 +315,8 @@ BS-RoFormer のローカル検証では、Dev Container 内で `bun run prepare:
 
 Demucs v4 と BS-RoFormer は WebGPU、クロスオリジン分離、SharedArrayBuffer を必須とする。Vite の開発サーバとプレビューでは Cross-Origin-Opener-Policy と Cross-Origin-Embedder-Policy のレスポンスヘッダを返す。Cloudflare Pages 向けには `public/_headers` を配置している。GitHub Pages ではクロスオリジン分離が無効なため、通常画面・比較ページともにこの2モデルは使えない。
 
+公開ビルドで複数スレッドを使う場合、`src/onnxRuntime.ts` は ONNX Runtime Web の `wasmPaths.mjs` に、CPU 用または WebGPU 用の起動モジュールを指定する。Vite がインストール済みのパッケージから独立したファイルとして出力し、アプリと同じオリジンから読み込む。これにより、スレッド用の Worker が画面用のコードまで読み込んで `document` の参照で停止するのを防ぐ。1スレッドの場合はランタイム内蔵のモジュールを使う。
+
 ライセンス面では、Mediabunny と `@mediabunny/mp3-encoder` は MPL-2.0、MP3 エンコードで使う LAME は LGPL、demucs-web、ONNX Runtime Web、onnxcrepe、VoiceConversionWebUI の RMVPE モデルは MIT として扱う。RoFormer 系の実行コードと既定参照モデルも配布元の MIT 表記を前提に扱うが、BS-RoFormer は配布元が商用前の学習データ条件確認を推奨しているため、その注意をUI、ドキュメント、`public/THIRD_PARTY_NOTICES.txt` に残す。ONNX Runtime Web の依存に Apache-2.0、BSD-3-Clause、ISC のパッケージが含まれるため、`public/THIRD_PARTY_NOTICES.txt` に追記している。Workers Static Assets の単一ファイルサイズ上限を避けるため、公開ビルドでは ONNX Runtime Web の WASM ファイルを同梱せず、インストールした版に固定した jsDelivr の URL から実行時に取得する。Demucs のボーカル抽出モデルもアプリに同梱せず、既定では Hugging Face 上の `timcsy/demucs-web-onnx` の `htdemucs_embedded.onnx` を実行時に取得する。BS-RoFormer は開発時に `public/models/bs-roformer-fp16-webgpu.onnx` を生成して使い、公開ビルドでは `VITE_BS_ROFORMER_FP16_MODEL_URL` で配信用 URL を指定した場合のみ有効にする。CREPE 推定モデルは GitHub Releases 直リンクがブラウザの CORS 制約に当たりやすいため、アプリ実行時は `models/crepe-small.onnx`、`models/crepe-medium.onnx`、`models/crepe-large.onnx`、`models/crepe-full.onnx` を参照する。RMVPE モデルも `models/rmvpe.onnx` を参照する。これらは GitHub Pages のサブパス配信でも解決できるように相対URLにしている。ONNX モデルは Git リポジトリにはコミットせず、ローカルでは `bun run download:pitch-models`、GitHub Pages デプロイでは GitHub Actions の `Download pitch models for GitHub Pages` ステップで `public/models/` に取得してから build する。ランタイムで別モデルを使う場合は `VITE_RMVPE_MODEL_URL`、`VITE_DEMUCS_MODEL_URL`、`VITE_BS_ROFORMER_FP16_MODEL_URL` を使う。`VITE_CREPE_MODEL_URL` は現状 CREPE small の差し替えにのみ使い、ダウンロード元の差し替えは `CREPE_SMALL_MODEL_SOURCE_URL` など size 別の環境変数を使う。
 
 音源グラフは、短いフレームごとの検出点を薄い点群で表示し、近傍中央値から作った中心線を重ねる。ピッチ検出は子音、息、リバーブ、分離ノイズで瞬間的に乱れるため、全点を連続線で結ばない。再生位置の縦線、時刻、音名はCanvasに重ねたDOMで表示し、長いグラフでは現在位置が見えるようにスクロールする。Canvasのサイズの計測は表示・音源・レイアウトの変更時に行い、描画範囲や解析結果が変わったときに背景グラフと中心線を描き直す。
@@ -421,7 +423,7 @@ Vite構成では、`bun run build` で生成される `dist/` を配信すれば
 
 `public/manifest.webmanifest`と192px・512px・maskableのアイコンを配信する。アイコンは既存の`assets/originals/app-icon.png`をImageMagickで縮小し、maskable版には余白を付ける。`src/pwa.ts`は本番ビルドでのみService Workerを登録し、インストール対応ブラウザでボタンを出す。非対応ブラウザではメニューによる追加を案内する。
 
-Viteの`buildServiceWorker()`が書き出し済みのHTML・JS・CSS・画面内画像・ライセンス文書からプリキャッシュ一覧と内容ハッシュを作り、`scripts/service-worker.js`から`sw.js`を生成する。最終HTMLの内容もハッシュに含める。JSは古い画面から遅延チャンクを参照できるよう全チャンクを保持する。ハッシュ付きJS/CSSはHTTPキャッシュを再利用し、インストール用アイコンはプリキャッシュ対象にしない。モデル、WASM、外部リクエスト、音声入力は対象外。
+Viteの`buildServiceWorker()`が書き出し済みのHTML・JS・CSS・画面内画像・ライセンス文書からプリキャッシュ一覧と内容ハッシュを作り、`scripts/service-worker.js`から`sw.js`を生成する。最終HTMLの内容もハッシュに含める。古い画面からも参照できるよう遅延読み込みするJSチャンクを保持するが、比較ページで使わない `ort.webgl` は除外する。ハッシュ付きJS/CSSはHTTPキャッシュを再利用し、インストール用アイコンはプリキャッシュ対象にしない。モデル、WASM、複数スレッド用の `.mjs`、外部リクエスト、音声入力は対象外。
 
 URLとキャッシュ名はService Workerのscope基準とする。scope直下と`index.html`へのナビゲーションには練習画面を、`model-comparison.html`には比較ページを返す。`THIRD_PARTY_NOTICES.txt`はオフラインでも原文を返す。録音WAVは利用時に、WAV素材の内容ハッシュを使った別キャッシュへ保存する。アプリ本体の更新では保持し、音源素材が変わったときだけ更新する。activateでは同じscopeの現行シェルと現行音源キャッシュを残し、旧版だけを削除する。
 

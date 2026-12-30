@@ -1,6 +1,6 @@
 import gpuWasm from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
 import cpuWasm from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
-import { onnxRuntimeWasmUrl } from "./onnxRuntime";
+import { onnxRuntimeWasmPaths } from "./onnxRuntime";
 
 type ComparisonDevice = "wasm" | "webgpu";
 
@@ -19,11 +19,13 @@ export async function getComparisonRuntime(device: ComparisonDevice) {
     device === "wasm"
       ? await import("onnxruntime-web/wasm")
       : await import("onnxruntime-web/webgpu");
-  ort.env.wasm.numThreads = comparisonThreadCount(device);
-  ort.env.wasm.wasmPaths = {
-    wasm: import.meta.env.DEV
-      ? new URL(device === "wasm" ? cpuWasm : gpuWasm, import.meta.url).href
-      : onnxRuntimeWasmUrl(device),
-  };
+  const numThreads = comparisonThreadCount(device);
+  ort.env.wasm.numThreads = numThreads;
+  ort.env.wasm.wasmPaths = import.meta.env.DEV
+    ? {
+        wasm: new URL(device === "wasm" ? cpuWasm : gpuWasm, import.meta.url)
+          .href,
+      }
+    : onnxRuntimeWasmPaths(device, numThreads);
   return ort;
 }
