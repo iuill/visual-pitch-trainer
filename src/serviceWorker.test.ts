@@ -25,6 +25,7 @@ function harness() {
   const requests: Request[] = [];
   const contents = new Map([
     [`${scope}index.html`, "app shell"],
+    [`${scope}model-comparison.html`, "comparison page"],
     [`${scope}THIRD_PARTY_NOTICES.txt`, "third-party licenses"],
   ]);
   const caches = {
@@ -66,6 +67,7 @@ function harness() {
           "__PRECACHE__",
           JSON.stringify([
             "index.html",
+            "model-comparison.html",
             "THIRD_PARTY_NOTICES.txt",
             "assets/main-abc.js",
           ]),
@@ -151,6 +153,20 @@ describe("service worker", () => {
     expect(
       h.requests.find((request) => request.url.endsWith("index.html"))?.cache,
     ).toBe("reload");
+  });
+  test("serves the comparison page under the app scope without caching inference binaries", async () => {
+    const h = harness();
+    const dispatch = h.load("one");
+    await dispatch("install");
+    expect(
+      await (await dispatch("fetch", "model-comparison.html"))?.text(),
+    ).toBe("comparison page");
+    expect(
+      await dispatch("fetch", "assets/runtime.wasm", "cors"),
+    ).toBeUndefined();
+    expect(
+      await dispatch("fetch", "https://huggingface.co/model.onnx", "cors"),
+    ).toBeUndefined();
   });
   test("app updates retain used recordings and other scopes while retiring the previous shell", async () => {
     const h = harness();

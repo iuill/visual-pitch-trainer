@@ -1,4 +1,4 @@
-// Only the development comparison page uses these remote weights.
+// Only the model comparison page uses these remote weights.
 export const COMPARISON_MODELS = {
   swiftf0: {
     label: "SwiftF0",

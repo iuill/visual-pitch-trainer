@@ -25,7 +25,7 @@ Visual Pitch Trainer is a static web app that runs without an application server
 
 Audio analysis, reference tone playback, vocal extraction, pitch estimation, graph rendering, and practice feedback all run inside the browser. This keeps latency low and avoids sending microphone input or local audio files to a server.
 
-The UI uses Google Fonts. When vocal extraction, MP3 saving, or RMVPE / CREPE estimation is first used, the browser may also fetch or load WASM files and model files used inside the browser. Pitch-estimation models for audio-file analysis are included in published artifacts. Microphone input, local audio files, extracted vocals, and analyzed pitch data are not sent to external services.
+The UI uses Google Fonts. The browser loads WASM files and models as needed for audio analysis and MP3 export. The GitHub Pages build includes the RMVPE and CREPE models. Microphone input, local audio files, extracted vocals, and analyzed pitch data are not sent to external services.
 
 ```text
 Browser
@@ -57,7 +57,7 @@ The shared range, instrument, volume, microphone and tolerance settings apply im
 - Extract vocals before analysis in WebGPU-capable browsers
 - Save extracted vocals as an MP3 file
 - Estimate audio-file pitch with RMVPE / CREPE ONNX models in WebGPU-capable browsers
-- Export a development PNG comparing SwiftF0 / pitchy / CREPE / RMVPE pitch graphs
+- [Compare audio analysis models](#compare-audio-analysis-models) and export SwiftF0, pitchy, CREPE and RMVPE pitch graphs in one PNG
 - Play either the analyzed audio file or a separately selected playback audio file while following the current position on the vocal range graph
 - Responsive UI for desktop, tablet, and smartphone browsers
 
@@ -77,7 +77,7 @@ Sustain comfortable low and high notes to view the confirmed range in solfege, s
 
 ## PWA and Offline Use
 
-On HTTPS, use a supported browser's install or home-screen menu. The basic app works offline after initial online preparation. Used reference recordings remain cached across app updates while the audio assets are unchanged; file analysis may still need a connection. Chromium behavior is tested; actual OS installation and iOS devices are unverified.
+On HTTPS, use a supported browser's install or home-screen menu. The basic app and the comparison page open offline after initial online preparation. The app does not precache models or WASM files, so analysis may still require a connection. Used reference recordings remain cached across app updates while the audio assets are unchanged. Chromium behavior is tested. Actual OS installation and iOS devices are unverified.
 
 Updates never reload an active practice. Close all app tabs/windows and reopen to apply an available update. Test production behavior with `bun run build` and `bun run preview`; see the [implementation notes](docs/implementation-notes.md#pwa) for cache scope and limits.
 
@@ -201,7 +201,7 @@ If a normal mixed song is loaded directly, bass, guitar, synth, backing vocals, 
 
 After vocal extraction, playback can use either the original audio or the extracted vocal generated in the browser. The extracted vocal can also be saved as an MP3 file.
 
-Vocal extraction requires SharedArrayBuffer in practice, so deployed environments may need Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy response headers. Cloudflare Pages can ship these through `public/_headers`. GitHub Pages cannot set these headers, so vocal extraction may not work there.
+Demucs v4 and BS-RoFormer require WebGPU, cross-origin isolation and SharedArrayBuffer. Cloudflare Pages sets the Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy headers through `public/_headers`. These models are unavailable on GitHub Pages. You can use SCNet on the [comparison page](#compare-audio-analysis-models) to extract vocals there.
 
 BS-RoFormer is an experimental higher-quality option. In development it uses `public/models/bs-roformer-fp16-webgpu.onnx`, generated with:
 
@@ -221,15 +221,19 @@ docker run --rm -it --gpus all -v ${PWD}:/workdir beveradb/audio-separator:gpu "
 
 Pitch estimation can use the default RMVPE model, lightweight pitchy, or CREPE small / medium / large / full for comparison. The default RMVPE option is intended for gaming-PC-class machines; on typical PCs and smartphones, choose lightweight pitchy. Real-time microphone pitch detection still uses pitchy. Runtime model URLs can be customized with `VITE_RMVPE_MODEL_URL`, `VITE_DEMUCS_MODEL_URL`, and `VITE_BS_ROFORMER_FP16_MODEL_URL`; `VITE_CREPE_MODEL_URL` currently affects only CREPE small. For local development or non-GitHub Pages builds, fetch the bundled pitch models with `bun run download:pitch-models`. The model download script uses size-specific source env vars such as `CREPE_SMALL_MODEL_SOURCE_URL`.
 
-### Development model comparison
-
-Start `bun run dev` and open [the comparison page](http://localhost:35173/model-comparison.html) (Dev Container host URL). Choose the entire recording or its first 8, 10 (default) or 30 seconds. The tool decodes the entire file before trimming. The default comparison runs SwiftF0 (135 KB, monophonic) and pitchy on CPU and exports a PNG with pitch ranges, detection coverage and graphs. Coverage counts frames with detected pitch and does not measure accuracy. Loading time includes model downloads and initialization. Analysis time includes audio preprocessing and postprocessing. For accompanied recordings you can extract vocals before pitch comparison.
-
-Choose SCNet (CPU, 13 MB), Mel-Band RoFormer (WebGPU or CPU, 464 MB), Demucs v4 or BS-RoFormer to preview and save a separate vocal MP3 for each selected model. Multiple downloads may require permission. Use a PC with ample memory. For Mel-Band RoFormer try 8 seconds first (one inference pass). A 10-second clip takes four passes and may take over 10 minutes on CPU. The WebGPU option has yet to be tested on a hardware GPU.
-
-The three new development models are fetched on demand. Repeat runs may also require internet access. Audio stays in the browser. For CREPE and RMVPE run `bun run download:pitch-models` first. For BS-RoFormer run `bun run prepare:bs-roformer-webgpu`.
-
 After analysis, the app shows the estimated vocal range, the commonly used range, the center area, and the percentage of audio where voice-like pitch was detected. The result is still an approximation because breaths, consonants, reverb, backing vocals, and separation artifacts may remain.
+
+### Compare audio analysis models
+
+Open the [comparison page](https://iuill.github.io/visual-pitch-trainer/model-comparison.html) by selecting “音源解析モデルの比較” under “開発者向け機能” at the bottom of the home page. Select “練習画面へ戻る” to return to practice.
+
+Choose the entire recording or its first 8, 10 (default) or 30 seconds. The tool decodes the entire file before trimming. The default comparison runs SwiftF0 (135 KB, monophonic) and pitchy on CPU and exports a PNG with pitch ranges, detection coverage and graphs. Coverage counts frames with detected pitch and does not measure accuracy. Loading time includes model downloads and initialization. Analysis time includes audio preprocessing and postprocessing. For accompanied recordings you can extract vocals before pitch comparison.
+
+Choose SCNet (CPU, 13 MB) or Mel-Band RoFormer (WebGPU or CPU, 464 MB) to preview and save a separate vocal MP3 for each selected model. Demucs v4 and BS-RoFormer are also available in supported environments. Multiple downloads may require permission. Use a PC with ample memory. For Mel-Band RoFormer try 8 seconds first (one inference pass). A 10-second clip takes four passes and can take several minutes on CPU, sometimes over 10 minutes. The WebGPU option has yet to be tested on a hardware GPU.
+
+The browser fetches SwiftF0, SCNet and Mel-Band RoFormer on demand. The public site also loads the required WASM files from jsDelivr. Repeat runs may require internet access. Audio stays in the browser. CPU inference for these models uses one thread on GitHub Pages and up to four locally when cross-origin isolation and SharedArrayBuffer are available.
+
+In the Dev Container, run `bun run dev` and open the [local comparison page](http://localhost:35173/model-comparison.html). For local CREPE and RMVPE comparisons, run `bun run download:pitch-models` first. For BS-RoFormer run `bun run prepare:bs-roformer-webgpu`. See the [model sources and implementation notes](docs/implementation-notes.md#音源解析モデルの比較).
 
 ## Technology Stack
 

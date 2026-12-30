@@ -13,8 +13,9 @@ const CROSS_ORIGIN_ISOLATION_HEADERS = {
   "Cross-Origin-Embedder-Policy": "require-corp",
 };
 const DEV_SERVER_WATCH_IGNORES = ["**/.tmp/**", "**/public/models/**"];
+const HTML_ENTRIES = ["index.html", "model-comparison.html"];
 const UNUSED_ONNX_WASM_ASSET_PATTERN =
-  /^assets\/ort-wasm-simd-threaded\.asyncify-[A-Za-z0-9_-]+\.wasm$/;
+  /^assets\/ort-wasm-simd-threaded(?:\.asyncify)?-[A-Za-z0-9_-]+\.wasm$/;
 
 function readGitCommitHash(): string {
   if (process.env.APP_COMMIT_HASH) {
@@ -96,6 +97,10 @@ function readOnnxRuntimeWebVersion(): string {
 
 export default defineConfig({
   base: "./",
+  build: {
+    rolldownOptions: { input: HTML_ENTRIES },
+  },
+  worker: { format: "es" },
   define: {
     "import.meta.env.VITE_APP_COMMIT_HASH": JSON.stringify(readGitCommitHash()),
     "import.meta.env.VITE_APP_VERSION_LABEL": JSON.stringify(
@@ -133,7 +138,7 @@ function buildServiceWorker(): Plugin {
         "THIRD_PARTY_NOTICES.txt",
       ];
       const files = [
-        "index.html",
+        ...HTML_ENTRIES,
         ...Object.keys(bundle).filter((file) => /\.(js|css)$/.test(file)),
         ...staticFiles,
       ];

@@ -1,7 +1,6 @@
-// Vite serves the matching local binaries to the development page and its worker.
-
 import gpuWasm from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
 import cpuWasm from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
+import { onnxRuntimeWasmUrl } from "./onnxRuntime";
 
 type ComparisonDevice = "wasm" | "webgpu";
 
@@ -22,7 +21,9 @@ export async function getComparisonRuntime(device: ComparisonDevice) {
       : await import("onnxruntime-web/webgpu");
   ort.env.wasm.numThreads = comparisonThreadCount(device);
   ort.env.wasm.wasmPaths = {
-    wasm: new URL(device === "wasm" ? cpuWasm : gpuWasm, import.meta.url).href,
+    wasm: import.meta.env.DEV
+      ? new URL(device === "wasm" ? cpuWasm : gpuWasm, import.meta.url).href
+      : onnxRuntimeWasmUrl(device),
   };
   return ort;
 }
