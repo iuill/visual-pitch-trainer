@@ -29,7 +29,11 @@ type Prediction = { pitch: Float64Array; confidence: Float32Array };
 
 export async function analyzeAudioDataWithSwiftF0(
   audioData: Float32Array,
-  options: { sampleRate: number; onProgress?: Progress },
+  options: {
+    sampleRate: number;
+    onProgress?: Progress;
+    onLoading?: (loading: boolean) => void;
+  },
 ): Promise<AudioFileAnalysis> {
   const signal = await resampleAudioForPitchModel(
     audioData,
@@ -38,6 +42,7 @@ export async function analyzeAudioDataWithSwiftF0(
   );
   if (!signal.length) throw new Error("SwiftF0で解析する音声がありません。");
 
+  options.onLoading?.(true);
   const ort = await getComparisonRuntime("wasm");
   const session = await ort.InferenceSession.create(
     await loadComparisonModel("swiftf0"),
@@ -68,6 +73,7 @@ export async function analyzeAudioDataWithSwiftF0(
   }
 
   try {
+    options.onLoading?.(false);
     const points = refineAudioPitchPoints(
       await estimateSwiftF0Points(signal, predict, options.onProgress),
     );

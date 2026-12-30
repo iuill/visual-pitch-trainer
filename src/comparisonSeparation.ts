@@ -11,6 +11,7 @@ export async function separateComparisonVocals(
   device: "wasm" | "webgpu",
   onProgress: (chunk: number, total: number) => void,
   onDownload?: (loaded: number, total: number) => void,
+  onReady?: () => void,
 ): Promise<DecodedMediaAudio> {
   const ort = await getComparisonRuntime(device);
   const session = await ort.InferenceSession.create(
@@ -22,6 +23,7 @@ export async function separateComparisonVocals(
     },
   );
   try {
+    onReady?.();
     // Both presets take one stereo spectrum and return all sources in one tensor.
     const adapter = spectrumSession(ort, session, models[model].targets.length);
     const { stems, sampleRate } = await separate(audio.channels.slice(0, 2), {

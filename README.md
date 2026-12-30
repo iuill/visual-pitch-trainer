@@ -246,11 +246,13 @@ bun run prepare:bs-roformer-webgpu
 
 ### 開発用のモデル比較
 
-`bun run dev` で起動して [モデル比較](http://localhost:35173/model-comparison.html)（Dev Container の場合）を開きます。比較ツールと追加の3モデルは開発専用です。初回はインターネット接続が必要です。
+`bun run dev` で起動して [モデル比較](http://localhost:35173/model-comparison.html)（Dev Container の場合）を開きます。比較ツールと追加の3モデルは開発専用です。追加モデルは実行時に取得します。2回目以降もインターネット接続が必要な場合があります。音源はブラウザ内で処理します。
 
-1. 音源または動画を選び、まずは「冒頭10秒」で試します。範囲はファイル全体をデコードした後に切り出します。
-2. 歌声のみの音源なら「抽出せずに比較」、伴奏入りなら「推定前のボーカル抽出」で SCNet を選びます。「音程を比較してPNGを保存」で、既定の SwiftF0（約135 KB）と pitchy の声域・検出率・処理時間・グラフを確認できます。どちらも WebGPU は不要です。検出率は音程が得られたフレームの割合で、正解率を示すものではありません。
-3. 歌声を聴き比べるには「ボーカル抽出」で SCNet（CPU、約13 MB）、Mel-Band RoFormer（WebGPU または CPU、約464 MB）、Demucs v4、BS-RoFormer から選びます。Mel-Band RoFormer の CPU 版は短い音源でも数分かかることがあります。抽出結果は画面で再生でき、個別のMP3として保存されます。ブラウザによっては複数ダウンロードの許可が必要です。
+1. 音源または動画を選び、全体または冒頭8秒・10秒（既定）・30秒を指定します。ファイル全体をデコードした後に指定範囲を切り出します。
+2. 歌声のみの音源なら「抽出せずに比較」、伴奏入りなら「推定前のボーカル抽出」で SCNet を選びます。「音程を比較してPNGを保存」で、既定の SwiftF0（約135 KB）と pitchy の声域・検出率・グラフを確認できます。どちらも WebGPU は不要です。検出率は音程が得られたフレームの割合で、正解率を示すものではありません。
+3. 歌声を聴き比べるには「ボーカル抽出」で SCNet（CPU、約13 MB）、Mel-Band RoFormer（WebGPU または CPU、約464 MB）、Demucs v4、BS-RoFormer から選びます。抽出結果は画面で再生でき、個別のMP3として保存されます。ブラウザによっては複数ダウンロードの許可が必要です。
+
+「読み込み」はモデル取得と初期化を含み、「解析」は音声の前後処理を含みます。Mel-Band RoFormer は「冒頭8秒」なら推論1回、「冒頭10秒」では4回です。CPU では10秒の音源に10分以上かかる場合があるため、まずは「冒頭8秒」で試してください。WebGPU 版は実機未検証です。
 
 SwiftF0 は単旋律用です。SCNet と Mel-Band RoFormer はモデルの取得容量以上にメモリを消費するため、PCでの実行を勧めます。CREPE・RMVPE の比較には `bun run download:pitch-models`、BS-RoFormer には `bun run prepare:bs-roformer-webgpu` が必要です。[モデルの出典と検証方法](docs/implementation-notes.md#開発用のモデル比較)
 

@@ -9,6 +9,7 @@ export type SeparationRequest = {
 
 export type SeparationResponse =
   | { kind: "download"; percent: number }
+  | { kind: "ready" }
   | { kind: "progress"; chunk: number; total: number }
   | { kind: "result"; audio: DecodedMediaAudio }
   | { kind: "error"; message: string };
@@ -35,6 +36,7 @@ addEventListener(
           lastPercent = percent;
           send({ kind: "download", percent });
         },
+        () => send({ kind: "ready" }),
       );
       send(
         { kind: "result", audio },

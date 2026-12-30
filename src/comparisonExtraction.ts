@@ -1,6 +1,6 @@
 import { separateAudio } from "./audioAnalysisPipeline";
-import { createAudioAnalysisReporter } from "./audioAnalysisProgress";
 import { COMPARISON_MODELS } from "./comparisonModels";
+import type { ComparisonProgress } from "./comparisonProgress";
 import type {
   SeparationRequest,
   SeparationResponse,
@@ -21,7 +21,7 @@ const workerPresets = {
 export type ComparisonVocalModel =
   VocalSeparationModelId | keyof typeof workerPresets;
 
-function isWorkerPreset(
+export function isWorkerPreset(
   id: ComparisonVocalModel,
 ): id is keyof typeof workerPresets {
   return Object.hasOwn(workerPresets, id);
@@ -64,25 +64,31 @@ export function vocalChoice(
 export async function extractForComparison(
   audio: DecodedMediaAudio,
   model: ComparisonVocalModel,
-  status: (message: string) => void,
-  stop: HTMLButtonElement,
+  progress: ComparisonProgress,
+  signal: AbortSignal,
 ): Promise<DecodedMediaAudio> {
+  signal.throwIfAborted();
+  const { status } = progress;
   const label = vocalLabel(model);
   status(`${label} の準備中です。`);
   if (!isWorkerPreset(model)) {
-    return separateAudio(audio, model, createAudioAnalysisReporter(status));
+    const vocals = await separateAudio(audio, model, progress.report);
+    signal.throwIfAborted();
+    return vocals;
   }
   const preset = workerPresets[model];
   if (preset.device === "webgpu") await assertWebGpuSupported(label);
+  signal.throwIfAborted();
+  progress.setLoading(true);
   const worker = new Worker(
     new URL("./comparisonSeparationWorker.ts", import.meta.url),
     { type: "module" },
   );
-  stop.hidden = false;
+  let onAbort: (() => void) | undefined;
   try {
     return await new Promise<DecodedMediaAudio>((resolve, reject) => {
-      stop.onclick = () =>
-        reject(new DOMException("抽出を中止しました。", "AbortError"));
+      onAbort = () => reject(signal.reason);
+      signal.addEventListener("abort", onAbort, { once: true });
       worker.onerror = () =>
         reject(
           new Error(
@@ -97,6 +103,9 @@ export async function extractForComparison(
                 ? `${label} を検証・初期化しています。`
                 : `${label} を取得中（${data.percent}%）`,
             );
+            break;
+          case "ready":
+            progress.setLoading(false);
             break;
           case "progress":
             status(
@@ -119,8 +128,7 @@ export async function extractForComparison(
       } satisfies SeparationRequest);
     });
   } finally {
+    if (onAbort) signal.removeEventListener("abort", onAbort);
     worker.terminate();
-    stop.hidden = true;
-    stop.onclick = null;
   }
 }

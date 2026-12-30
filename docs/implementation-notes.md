@@ -321,12 +321,14 @@ Demucs / ONNX Runtime Web の実行では SharedArrayBuffer が必要になる�
 
 ### 開発用のモデル比較
 
-開発サーバの `/model-comparison.html` は公開ビルドから独立している。`src/modelComparisonTool.ts` で音源を一度デコードし、必要なら冒頭を切り出す。PNG比較では先に選んだ抽出モデルを一度だけ使い、同じ音声で各推定器を順番に実行する。MP3比較ではモデルごとに元の音声から抽出する。個別の失敗を表示して残りを続ける。処理時間はモデル取得と初期化を含み、グラフ描画やMP3変換を含まない。検出率は推定器ごとの有効フレーム数を全フレーム数で割った値で、ノイズや伴奏の誤検出でも高くなる。従来の CREPE・RMVPE は `bun run download:pitch-models`、BS-RoFormer は `bun run prepare:bs-roformer-webgpu` で準備する。
+開発サーバの `/model-comparison.html` は公開ビルドから独立している。`src/modelComparisonTool.ts` で音源を一度デコードし、必要なら冒頭を切り出す。PNG比較では先に選んだ抽出モデルを一度だけ使い、同じ音声で各推定器を順番に実行する。MP3比較ではモデルごとに元の音声から抽出する。個別の失敗を表示して残りを続ける。検出率は推定器ごとの有効フレーム数を全フレーム数で割った値で、ノイズや伴奏の誤検出でも高くなる。従来の CREPE・RMVPE は `bun run download:pitch-models`、BS-RoFormer は `bun run prepare:bs-roformer-webgpu` で準備する。
 
-追加モデルは `src/comparisonModels.ts` で取得元のリビジョン・バイト数・SHA-256を固定し、実行前に検証する。モデルの取得は GitHub または Hugging Face への GET のみで、音源・解析結果は送信しない。WASM は Vite から開発環境の onnxruntime-web と同じ版を読み込む。
+`src/comparisonProgress.ts` でモデルごとに実行環境の読み込み、モデル取得、検証、初期化を計測する。実行全体からこの時間を引いた「解析」には、読み込み前の特徴量計算、推論、後処理、セッション解放などが含まれる。共通のデコード、グラフ描画、MP3変換は計測対象外。BS-RoFormer はウォームアップ直後に抽出開始を通知し、リサンプルと最初の区間から解析に含める。
+
+追加モデルは `src/comparisonModels.ts` で取得元のリビジョン・バイト数・SHA-256を固定し、実行前に検証する。GitHub または Hugging Face から実行時に取得し、ブラウザのHTTPキャッシュ以外に永続保存しない。音源・解析結果は送信しない。WASM は Vite から開発環境の onnxruntime-web と同じ版を読み込む。追加モデルのCPU推論では、クロスオリジン分離と SharedArrayBuffer が有効なら最大4スレッド、それ以外は1スレッドを使う。
 
 - [SwiftF0 v0.3.0](https://github.com/lars76/swift-f0/tree/v0.3.0)（MIT）は16 kHzモノラルをCPUで処理する。16 ms刻みで4秒ずつ、前11・後10フレームを追加して境界の重複を除く。無音・信頼度0.5未満を除き、既存モデルと同じ82〜1047 Hz、RMS下限0.004、外れ値補正を使う。
-- [SCNet int8](https://huggingface.co/audiojs/scnet)（CPU）と [Mel-Band RoFormer fp16](https://huggingface.co/audiojs/mel-roformer)（WebGPU または CPU）は、開発依存の [@audio/neural-separate](https://github.com/audiojs/neural/tree/main/packages/neural-separate) にリサンプル・スペクトル変換・区間の合成を任せる。Mel-Band RoFormer は同じ重みを使い、CPU での実行は明示的に選んだ場合に限る。抽出ごとに専用Workerを起動し、終了・中止時に破棄する。両モデルの配布元はMIT表記。SCNet は MUSDB18-HQ を使用し、Mel-Band RoFormer の訓練データは未公表のため、商用利用前に条件を確認する。
+- [SCNet int8](https://huggingface.co/audiojs/scnet)（CPU）と [Mel-Band RoFormer fp16](https://huggingface.co/audiojs/mel-roformer)（WebGPU または CPU）は、開発依存の [@audio/neural-separate](https://github.com/audiojs/neural/tree/main/packages/neural-separate) にリサンプル・スペクトル変換・区間の合成を任せる。Mel-Band RoFormer は同じ重みを使い、CPU での実行は明示的に選んだ場合に限る。8秒を超えると前後に4秒ずつ反射パディングを追加し、8秒の窓を4秒ずつずらすため、10秒では4区間を処理する。抽出ごとに専用Workerを起動し、終了時や画面からの AbortSignal による中止時に破棄する。両モデルの配布元はMIT表記。SCNet は MUSDB18-HQ を使用し、Mel-Band RoFormer の訓練データは未公表のため、商用利用前に条件を確認する。
 
 ## 技術構成
 

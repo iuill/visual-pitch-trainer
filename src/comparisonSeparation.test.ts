@@ -63,12 +63,17 @@ describe("comparison vocal separation", () => {
       };
       const progress = mock();
       const download = mock();
+      const ready = mock(() => {
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(run).not.toHaveBeenCalled();
+      });
       const result = await separateComparisonVocals(
         audio,
         model,
         device,
         progress,
         download,
+        ready,
       );
 
       expect(load).toHaveBeenCalledWith(model, download);
@@ -78,6 +83,7 @@ describe("comparison vocal separation", () => {
         expect.objectContaining({ executionProviders: [device] }),
       );
       expect(progress).toHaveBeenCalledWith(1, 1);
+      expect(ready).toHaveBeenCalledTimes(1);
       expect(result.channels).toHaveLength(2);
       expect(result.channels[0][0]).toBeCloseTo(1);
       expect(result.channels[1][2]).toBeCloseTo(sources === 1 ? 0 : -1);

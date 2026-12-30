@@ -4,21 +4,24 @@ import {
   estimateAudioPitch,
   getEstimatorLabel,
 } from "./audioAnalysisPipeline";
-import {
-  createAudioAnalysisReporter,
-  waitForPaint,
-} from "./audioAnalysisProgress";
+import { waitForPaint } from "./audioAnalysisProgress";
 import { closeAudioContext, getAudioContext } from "./audioContext";
-import { audioFileBaseName, downloadBlob } from "./audioDownloads";
+import {
+  audioFileBaseName,
+  downloadBlob,
+  vocalDownloadName,
+} from "./audioDownloads";
 import { formatMidiRange, getVoiceCoverage } from "./audioFileAnalysis";
 import { audioRangeGraphWidth, renderAudioRangeGraph } from "./audioRangeGraph";
 import {
   type ComparisonVocalModel,
   extractForComparison,
+  isWorkerPreset,
   vocalChoice,
   vocalLabel,
 } from "./comparisonExtraction";
 import { COMPARISON_MODELS } from "./comparisonModels";
+import { createComparisonProgress } from "./comparisonProgress";
 import { preferredScrollBehavior, queryElement } from "./dom";
 import { getGraphTheme } from "./graphCanvas";
 import {
@@ -69,6 +72,7 @@ const pitchModels: PitchModel[] = ["swiftf0", ...AUDIO_PITCH_ESTIMATORS];
 const gpuMessage = getWebGpuSupportMessage("GPUモデルの実行");
 const separationMessage = getVocalSeparationSupportMessage();
 const resultUrls: string[] = [];
+let activeExtraction: AbortController | undefined;
 
 function pitchLabel(id: PitchModel) {
   return id === "swiftf0"
@@ -151,15 +155,16 @@ elements.file.addEventListener("change", () => {
   clearResults();
   status(
     elements.file.files?.length
-      ? "比較するモデルを選んで実行してください。処理時間にはモデルの読み込みも含みます。"
+      ? "比較するモデルを選んで実行してください。"
       : "音源または動画を選んでください。",
   );
 });
 elements.pitch.addEventListener("click", () => void runComparison("pitch"));
 elements.vocals.addEventListener("click", () => void runComparison("vocals"));
+elements.stop.addEventListener("click", () => activeExtraction?.abort());
 window.addEventListener("pagehide", (event) => {
   if (!event.persisted) {
-    elements.stop.click();
+    activeExtraction?.abort();
     clearResults();
     closeAudioContext();
   }
@@ -180,10 +185,6 @@ function resultUrl(blob: Blob) {
   const url = URL.createObjectURL(blob);
   resultUrls.push(url);
   return url;
-}
-
-function elapsed(start: number) {
-  return `${((performance.now() - start) / 1000).toFixed(2)}秒`;
 }
 
 function failure(error: unknown) {
@@ -213,7 +214,7 @@ async function runComparison(kind: "pitch" | "vocals") {
       audio.durationSec = seconds;
     }
     result(
-      `${file.name} · ${audio.durationSec.toFixed(1)}秒 · 処理時間はモデルの読み込みを含みます。`,
+      `${file.name} · ${audio.durationSec.toFixed(1)}秒 · 読み込みにはモデルの取得と初期化、解析には音声の前後処理を含みます。`,
     );
     if (kind === "pitch") {
       await comparePitch(file, audio, vocalModel);
@@ -223,11 +224,29 @@ async function runComparison(kind: "pitch" | "vocals") {
   } catch (error) {
     status(
       error instanceof DOMException && error.name === "AbortError"
-        ? error.message
+        ? "抽出を中止しました。"
         : failure(error),
     );
   } finally {
     elements.controls.disabled = false;
+  }
+}
+
+async function extract(audio: DecodedMediaAudio, model: ComparisonVocalModel) {
+  activeExtraction = new AbortController();
+  elements.stop.hidden = !isWorkerPreset(model);
+  try {
+    const progress = createComparisonProgress(status);
+    const vocals = await extractForComparison(
+      audio,
+      model,
+      progress,
+      activeExtraction.signal,
+    );
+    return { vocals, time: progress.formatTime() };
+  } finally {
+    activeExtraction = undefined;
+    elements.stop.hidden = true;
   }
 }
 
@@ -236,13 +255,12 @@ async function comparePitch(
   source: DecodedMediaAudio,
   vocalModel: ComparisonVocalModel | undefined,
 ) {
-  const report = createAudioAnalysisReporter(status);
-  const started = performance.now();
-  const audio = vocalModel
-    ? await extractForComparison(source, vocalModel, status, elements.stop)
-    : source;
-  if (vocalModel)
-    result(`${vocalLabel(vocalModel)} で抽出 · ${elapsed(started)}`);
+  let audio = source;
+  if (vocalModel) {
+    const { vocals, time } = await extract(source, vocalModel);
+    audio = vocals;
+    result(`${vocalLabel(vocalModel)} で抽出 · ${time}`);
+  }
   const mono = mixChannelsToMono(audio.channels);
   const estimators = selected(pitchChoices);
   const width = audioRangeGraphWidth(mono.length / audio.sampleRate, 960);
@@ -264,29 +282,36 @@ async function comparePitch(
     combined.fillStyle = getGraphTheme().text;
     combined.font = "18px system-ui, sans-serif";
     try {
-      const start = performance.now();
+      const progress = createComparisonProgress(status);
       const analysis =
         estimator === "swiftf0"
           ? await analyzeAudioDataWithSwiftF0(mono, {
               sampleRate: audio.sampleRate,
+              onLoading: progress.setLoading,
               onProgress: (done, total) =>
                 status(
                   `SwiftF0 で推定中（${Math.floor((done / total) * 100)}%）`,
                 ),
             })
-          : await estimateAudioPitch(estimator, mono, audio.sampleRate, report);
+          : await estimateAudioPitch(
+              estimator,
+              mono,
+              audio.sampleRate,
+              progress.report,
+            );
+      const time = progress.formatTime();
       const { summary } = analysis;
       const range = formatMidiRange(
         summary.robustLowestMidi,
         summary.robustHighestMidi,
       );
-      const line = `${label} · 推定声域 ${range} · 検出率 ${(getVoiceCoverage(summary) * 100).toFixed(1)}% · ${elapsed(start)}`;
+      const line = `${label} · 推定声域 ${range} · 検出率 ${(getVoiceCoverage(summary) * 100).toFixed(1)}% · ${time}`;
       renderAudioRangeGraph(graph, {
         analysis,
         durationSec: summary.durationSec,
         pixelRatio: 1,
       });
-      combined.fillText(line, 18, top + 32);
+      combined.fillText(line, 18, top + 32, width - 36);
       combined.drawImage(graph.canvas, 0, top + titleHeight);
       result(line);
       completed++;
@@ -325,19 +350,12 @@ async function compareVocals(file: File, audio: DecodedMediaAudio) {
     try {
       status(`${label}でボーカルを抽出しています。`);
       await waitForPaint();
-      const start = performance.now();
-      const vocals = await extractForComparison(
-        audio,
-        id,
-        status,
-        elements.stop,
-      );
-      const time = elapsed(start);
+      const { vocals, time } = await extract(audio, id);
       status(`${label}の抽出ボーカルをMP3に変換しています。`);
       const blob = await createMp3BlobFromDecodedAudio(vocals);
-      const name = `${audioFileBaseName(file)}-${id}-vocals.mp3`;
+      const name = vocalDownloadName(file, id);
       downloadBlob(blob, name);
-      const item = result(`${label} · 抽出 ${time} · `);
+      const item = result(`${label} · ${time} · `);
       const link = document.createElement("a");
       link.href = resultUrl(blob);
       link.download = name;
