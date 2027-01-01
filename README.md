@@ -97,7 +97,7 @@ HTTPS配信時に、対応ブラウザのインストール操作やホーム画
 
 ### Dev Container
 
-VS Code でこのリポジトリを開き、`Dev Containers: Reopen in Container` を実行してください。
+開発サービスの構成には Docker Compose を使います。ホストに Docker Compose を用意し、VS Code でこのリポジトリを開いて `Dev Containers: Reopen in Container` を実行してください。
 
 コンテナは Debian Bookworm ベースで、Node.js 26 LTS、Bun、GitHub CLI (`gh`)、uv などが入ります。Bun の期待バージョンは `.bun-version` と `package.json` の `packageManager` に記載しています。
 

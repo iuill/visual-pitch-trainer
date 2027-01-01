@@ -92,7 +92,7 @@ This app is built with Bun + Vite + TypeScript. After a production build, it can
 
 ### Dev Container
 
-Open this repository in VS Code and run `Dev Containers: Reopen in Container`.
+The development service is configured with Docker Compose. Install Docker Compose on the host, open this repository in VS Code, and run `Dev Containers: Reopen in Container`.
 
 The Debian Bookworm container includes Node.js 26 LTS, Bun, GitHub CLI (`gh`), and uv. The expected Bun version is defined in `.bun-version` and the `packageManager` field in `package.json`.
 
