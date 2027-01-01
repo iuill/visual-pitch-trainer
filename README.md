@@ -97,7 +97,7 @@ HTTPS配信時に、対応ブラウザのインストール操作やホーム画
 
 ### Dev Container
 
-VS Code でこのリポジトリを開き、`Dev Containers: Reopen in Container` を実行してください。
+開発サービスの構成には Docker Compose を使います。ホストに Docker Compose を用意し、VS Code でこのリポジトリを開いて `Dev Containers: Reopen in Container` を実行してください。
 
 コンテナは Debian Bookworm ベースで、Node.js 26 LTS、Bun、GitHub CLI (`gh`)、uv などが入ります。Bun の期待バージョンは `.bun-version` と `package.json` の `packageManager` に記載しています。
 
@@ -108,6 +108,8 @@ Codex CLI はホストの standalone インストールを共有します。起�
 `~/.codex/packages/standalone` 全体を同じパスへ読み取り専用でマウントし、`.devcontainer/bin/codex` が `HOST_CODEX_BIN` を実行します。コンテナ内で Codex を別途インストールせず、ホスト側の更新を使います。認証情報はホストの `~/.codex/auth.json` を `/home/node/.codex/auth.json` へ読み書き可能な状態で共有します。設定ファイルや会話履歴は共有しません。
 
 ホストに `dc` がある場合は、このチェックアウトのルートで `dc codex` を実行できます。既存コンテナへ設定を反映するには `dc rebuild codex` を実行してください。ホスト側もコンテナの `linux/amd64` と互換性のある Linux 環境を前提とします。
+
+Compose への移行前に作成した開発コンテナが稼働中の場合は、ホスト側のポート `35173` を解放するため、最初のリビルド前に停止してください。
 
 このリポジトリでは、開発時のAIコーディングエージェントとして Codex を利用する前提で環境を整えています。エージェント向けのリポジトリルールは `AGENTS.md` にまとめ、Codex の Agent Skills は `.agents/skills/` 配下に配置しています。
 

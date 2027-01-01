@@ -92,7 +92,7 @@ This app is built with Bun + Vite + TypeScript. After a production build, it can
 
 ### Dev Container
 
-Open this repository in VS Code and run `Dev Containers: Reopen in Container`.
+The development service is configured with Docker Compose. Install Docker Compose on the host, open this repository in VS Code, and run `Dev Containers: Reopen in Container`.
 
 The Debian Bookworm container includes Node.js 26 LTS, Bun, GitHub CLI (`gh`), and uv. The expected Bun version is defined in `.bun-version` and the `packageManager` field in `package.json`.
 
@@ -103,6 +103,8 @@ Codex CLI uses the host's standalone installation. Before starting the container
 The entire `~/.codex/packages/standalone` directory is mounted read-only at the same path, and `.devcontainer/bin/codex` runs `HOST_CODEX_BIN`. Codex is not installed separately inside the container; it uses host updates. The host's `~/.codex/auth.json` is shared read-write at `/home/node/.codex/auth.json`. Configuration and conversation history are not shared.
 
 If `dc` is installed on the host, run `dc codex` from the root of this checkout. Run `dc rebuild codex` to apply these settings to an existing container. The host must run Linux compatible with the container's `linux/amd64` platform.
+
+If a development container created before the Compose migration is running, stop it before the first rebuild to free host port `35173`.
 
 This repository is set up with Codex as the AI coding agent used during development. Repository-specific agent instructions are documented in `AGENTS.md`, and Codex Agent Skills are placed under `.agents/skills/`.
 

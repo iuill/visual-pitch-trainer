@@ -1,0 +1,13 @@
+services:
+  dev:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    platform: linux/amd64
+    command: sleep infinity
+    environment:
+      GH_CONFIG_DIR: /home/node/.config/gh
+    volumes:
+      - ..:/workspace:cached
+    ports:
+      - "127.0.0.1:35173:5173"
