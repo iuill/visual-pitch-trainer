@@ -63,7 +63,7 @@ install_missing_apt_packages() {
 
 export BUN_INSTALL="${BUN_INSTALL:-$HOME/.bun}"
 export UV_INSTALL_DIR="${UV_INSTALL_DIR:-$HOME/.local/bin}"
-export PATH="${BUN_INSTALL}/bin:${UV_INSTALL_DIR}:/workspace/.devcontainer/bin:${PATH}"
+export PATH="${BUN_INSTALL}/bin:${UV_INSTALL_DIR}:${PATH}"
 
 UV_VERSION="${UV_VERSION:-0.13.16}"
 EXPECTED_BUN_VERSION="${BUN_VERSION:-$(get_expected_bun_version)}"
@@ -87,12 +87,10 @@ ensure_line_in_file "${HOME}/.bashrc" 'export BUN_INSTALL="${BUN_INSTALL:-$HOME/
 ensure_line_in_file "${HOME}/.bashrc" 'export UV_INSTALL_DIR="${UV_INSTALL_DIR:-$HOME/.local/bin}"'
 ensure_line_in_file "${HOME}/.bashrc" 'export PATH="$BUN_INSTALL/bin:$PATH"'
 ensure_line_in_file "${HOME}/.bashrc" 'export PATH="$UV_INSTALL_DIR:$PATH"'
-ensure_line_in_file "${HOME}/.bashrc" 'export PATH="/workspace/.devcontainer/bin:$PATH"'
 ensure_line_in_file "${HOME}/.profile" 'export BUN_INSTALL="${BUN_INSTALL:-$HOME/.bun}"'
 ensure_line_in_file "${HOME}/.profile" 'export UV_INSTALL_DIR="${UV_INSTALL_DIR:-$HOME/.local/bin}"'
 ensure_line_in_file "${HOME}/.profile" 'export PATH="$BUN_INSTALL/bin:$PATH"'
 ensure_line_in_file "${HOME}/.profile" 'export PATH="$UV_INSTALL_DIR:$PATH"'
-ensure_line_in_file "${HOME}/.profile" 'export PATH="/workspace/.devcontainer/bin:$PATH"'
 
 if [ -f bun.lock ] || [ -f bun.lockb ]; then
   bun install --frozen-lockfile
@@ -100,13 +98,7 @@ else
   bun install
 fi
 
-if [ ! -x "${HOST_CODEX_BIN:?HOST_CODEX_BIN is not set}" ]; then
-  printf 'Host Codex binary is not executable: %s\n' "${HOST_CODEX_BIN}" >&2
-  exit 1
-fi
-
 printf 'node: %s\n' "$(node --version)"
 printf 'bun: %s\n' "$(bun --version)"
 printf 'uv: %s\n' "$(uv --version)"
 printf 'gh: %s\n' "$(gh --version | head -n1)"
-printf 'codex: %s\n' "$(codex --version)"
