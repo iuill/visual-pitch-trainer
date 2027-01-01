@@ -103,7 +103,7 @@ HTTPS配信時に、対応ブラウザのインストール操作やホーム画
 
 Dev Container はホストの CLI や認証情報を必要としません。GitHub CLI を使う場合はコンテナ内で `gh auth login` を実行してください。Codex CLI の導入と認証は任意です。
 
-エージェント向けのリポジトリルールは `AGENTS.md` にまとめ、Codex の Agent Skills は `.agents/skills/` 配下に配置しています。
+エージェント向けの開発・PR 運用ルールは [AGENTS.md](AGENTS.md) にまとめています。
 
 依存パッケージは Bun に統一しています。lockfile がある場合は `bun install --frozen-lockfile`、ない場合は `bun install` を実行します。
 
