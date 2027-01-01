@@ -109,8 +109,6 @@ Codex CLI はホストの standalone インストールを共有します。起�
 
 ホストに `dc` がある場合は、このチェックアウトのルートで `dc codex` を実行できます。既存コンテナへ設定を反映するには `dc rebuild codex` を実行してください。ホスト側もコンテナの `linux/amd64` と互換性のある Linux 環境を前提とします。
 
-Compose への移行前に作成した開発コンテナが稼働中の場合は、ホスト側のポート `35173` を解放するため、最初のリビルド前に停止してください。
-
 このリポジトリでは、開発時のAIコーディングエージェントとして Codex を利用する前提で環境を整えています。エージェント向けのリポジトリルールは `AGENTS.md` にまとめ、Codex の Agent Skills は `.agents/skills/` 配下に配置しています。
 
 依存パッケージは Bun に統一しています。lockfile がある場合は `bun install --frozen-lockfile`、ない場合は `bun install` を実行します。

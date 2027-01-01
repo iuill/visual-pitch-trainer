@@ -4,10 +4,15 @@ services:
       context: ..
       dockerfile: .devcontainer/Dockerfile
     platform: linux/amd64
+    init: true
     command: sleep infinity
     environment:
       GH_CONFIG_DIR: /home/node/.config/gh
     volumes:
       - ..:/workspace:cached
+      - type: bind
+        source: ${HOME}/.codex/packages/standalone
+        target: ${HOME}/.codex/packages/standalone
+        read_only: true
     ports:
       - "127.0.0.1:35173:5173"

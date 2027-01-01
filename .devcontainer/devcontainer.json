@@ -19,7 +19,6 @@
     }
   },
   "mounts": [
-    "source=${localEnv:HOME}/.codex/packages/standalone,target=${localEnv:HOME}/.codex/packages/standalone,type=bind,readonly",
     "source=${localEnv:HOME}/.codex/auth.json,target=/home/node/.codex/auth.json,type=bind",
     "source=${localEnv:HOME}/.config/gh,target=/home/node/.config/gh,type=bind"
   ],

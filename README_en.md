@@ -104,8 +104,6 @@ The entire `~/.codex/packages/standalone` directory is mounted read-only at the 
 
 If `dc` is installed on the host, run `dc codex` from the root of this checkout. Run `dc rebuild codex` to apply these settings to an existing container. The host must run Linux compatible with the container's `linux/amd64` platform.
 
-If a development container created before the Compose migration is running, stop it before the first rebuild to free host port `35173`.
-
 This repository is set up with Codex as the AI coding agent used during development. Repository-specific agent instructions are documented in `AGENTS.md`, and Codex Agent Skills are placed under `.agents/skills/`.
 
 Dependencies are managed with Bun. If a lockfile exists, run `bun install --frozen-lockfile`; otherwise run `bun install`.
