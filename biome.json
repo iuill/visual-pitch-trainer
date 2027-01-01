@@ -13,13 +13,5 @@
     "rules": {
       "preset": "recommended"
     }
-  },
-  "overrides": [
-    {
-      "includes": [".agents/skills/**/SKILL.md"],
-      "formatter": {
-        "enabled": false
-      }
-    }
-  ]
+  }
 }

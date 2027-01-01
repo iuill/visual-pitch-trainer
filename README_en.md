@@ -98,7 +98,7 @@ The Debian Bookworm container includes Node.js 26 LTS, Bun, GitHub CLI (`gh`), a
 
 The Dev Container starts without host CLI tools or credentials. To use GitHub CLI, run `gh auth login` inside the container. Installing and signing in to Codex CLI is optional.
 
-Repository-specific agent instructions are documented in `AGENTS.md`, and Codex Agent Skills are placed under `.agents/skills/`.
+See [AGENTS.md](AGENTS.md) for development and pull request guidelines for coding agents.
 
 Dependencies are managed with Bun. If a lockfile exists, run `bun install --frozen-lockfile`; otherwise run `bun install`.
 
